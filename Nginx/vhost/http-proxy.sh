@@ -147,6 +147,8 @@ server {
   location ${proxyHostPath} {
     proxy_pass ${proxyProtocol}://${proxyHost}:${proxyPort}${proxyPath};
     proxy_set_header Host \$http_host;
+    proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
+    proxy_set_header X-Real-IP \$remote_addr;
   }
   error_log ${logPath}/${serverName}-nginx-http-error.log ${logLevel};
   access_log ${logPath}/${serverName}-nginx-http-access.log;
