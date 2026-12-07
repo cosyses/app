@@ -18,7 +18,8 @@ container and its output appears in the container log. Run it again with other o
 
 A model from Hugging Face is downloaded on the first start into the model path, which should be a volume in containers.
 Every other option of llama-server can be set through its environment variable when the container or server starts,
-e.g. LLAMA_ARG_N_PARALLEL=2 or LLAMA_ARG_NO_WEBUI=1 (see: llama-server --help).
+e.g. LLAMA_ARG_N_PARALLEL=2 or LLAMA_ARG_NO_WEBUI=1 (see: llama-server --help). Options without an environment
+variable, such as the default sampling settings, go into LLAMA_SERVER_ARGS, e.g. LLAMA_SERVER_ARGS="--temp 0.2 --top-k 80".
 
 OPTIONS:
   --help              Show this message
@@ -105,7 +106,8 @@ cat <<EOF > /usr/local/bin/llama-server-start
 #!/usr/bin/env bash
 # Written by: cosyses llama.cpp server.sh
 export HF_HUB_CACHE=$(printf '%q' "${modelPath}")
-exec $(printf '%q ' "${serverCommand[@]}")"\$@"
+# shellcheck disable=SC2086
+exec $(printf '%q ' "${serverCommand[@]}")\${LLAMA_SERVER_ARGS} "\$@"
 EOF
 chmod 0700 /usr/local/bin/llama-server-start
 
