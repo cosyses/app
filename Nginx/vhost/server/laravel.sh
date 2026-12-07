@@ -91,7 +91,13 @@ cat <<EOF | tee -a "${configurationFile}" > /dev/null
   add_header X-XSS-Protection "1; mode=block" always;
   add_header X-Content-Type-Options "nosniff" always;
   add_header Referrer-Policy "no-referrer-when-downgrade" always;
-  add_header Content-Security-Policy "default-src 'self' http: https: data: blob;" always;
+  # Laravel Horizon's dashboard (/horizon, also below a prefix such as /admin/horizon) brings its script and styles
+  # inline and compiles its Vue templates in the browser (eval)
+  set \$contentSecurityPolicy "default-src 'self' http: https: data: blob;";
+  if (\$request_uri ~ "^(/[^?]*)?/horizon(/|\?|$)") {
+    set \$contentSecurityPolicy "default-src 'self' http: https: data: blob: 'unsafe-inline' 'unsafe-eval';";
+  }
+  add_header Content-Security-Policy \$contentSecurityPolicy always;
   # Gzip Compression
   gzip on;
   gzip_vary on;
