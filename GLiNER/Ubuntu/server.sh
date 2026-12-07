@@ -19,12 +19,16 @@ with the container and its output appears in the container log. Run it again wit
 configuration.
 
 The model is downloaded from Hugging Face on the first start into the model path, which should be a volume in
-containers. Long texts are split at sentence ends into pieces the model can read at once. The variables GLINER_MODEL,
-GLINER_THRESHOLD, GLINER_THREADS and GLINER_API_KEY override the options when the container or server starts.
+containers. Long texts are split at sentence ends into pieces the model can read at once. Several texts in one request
+("texts" instead of "text") are processed together in batches, which is much faster than one request per text. The
+variables GLINER_MODEL, GLINER_THRESHOLD, GLINER_THREADS, GLINER_BATCH_SIZE and GLINER_API_KEY override the options
+when the container or server starts.
 
   GET  /health   {"status": "ok", "model": "<model>"}
   POST /extract  {"text": "...", "labels": ["software", ...], "threshold": 0.5, "multiLabel": false}
                  -> {"entities": [{"text": "SAP", "label": "software", "score": 0.93, "start": 16, "end": 19}, ...]}
+  POST /extract  {"texts": ["...", "..."], "labels": [...], ...}
+                 -> {"results": [{"entities": [...]}, {"entities": [...]}]}
 
 OPTIONS:
   --help         Show this message
@@ -34,6 +38,7 @@ OPTIONS:
   --port         Port, default: 8000
   --threshold    Default minimum score of an entity (0 to 1), default: 0.5
   --threads      Number of CPU threads, default: chosen by PyTorch
+  --batchSize    Number of text pieces the model processes together, default: 8
   --apiKey       API key the clients have to send as "Authorization: Bearer <key>", default: none
 
 Example: ${scriptFileName} --bindAddress 0.0.0.0 --port 8000
@@ -46,6 +51,7 @@ bindAddress=
 port=
 threshold=
 threads=
+batchSize=
 apiKey=
 
 if [[ -z "${cosysesPath}" ]]; then
@@ -74,6 +80,10 @@ fi
 
 if [[ -z "${threshold}" ]]; then
   threshold="0.5"
+fi
+
+if [[ -z "${batchSize}" ]]; then
+  batchSize="8"
 fi
 
 if [[ ! -x /usr/local/bin/gliner-python ]]; then
@@ -105,6 +115,7 @@ from pydantic import BaseModel, Field
 MODEL = os.environ["GLINER_MODEL"]
 THRESHOLD = float(os.environ.get("GLINER_THRESHOLD", "0.5"))
 THREADS = int(os.environ.get("GLINER_THREADS") or 0)
+BATCH_SIZE = int(os.environ.get("GLINER_BATCH_SIZE") or 8)
 API_KEY = os.environ.get("GLINER_API_KEY", "")
 
 if THREADS > 0:
@@ -148,10 +159,36 @@ def checkApiKey(authorization: str = Header(default="")):
 
 
 class ExtractRequest(BaseModel):
-    text: str
+    text: str | None = None
+    texts: list[str] | None = None
     labels: list[str] = Field(min_length=1)
     threshold: float | None = Field(default=None, ge=0, le=1)
     multiLabel: bool = False
+
+
+def find(texts, labels, threshold, multiLabel):
+    """The entities of every text, found in one batched run over the pieces of all texts."""
+    pieces, owners = [], []
+    for index, text in enumerate(texts):
+        for offset, chunk in chunks(text):
+            pieces.append(chunk)
+            owners.append((index, offset))
+    results = [[] for _ in texts]
+    if not pieces:
+        return results
+    with torch.inference_mode():
+        found = model.inference(pieces, labels, flat_ner=not multiLabel, threshold=threshold,
+                                multi_label=multiLabel, batch_size=BATCH_SIZE)
+    for (index, offset), entities in zip(owners, found):
+        for entity in entities:
+            results[index].append({
+                "text": entity["text"],
+                "label": entity["label"],
+                "score": round(float(entity["score"]), 4),
+                "start": offset + entity["start"],
+                "end": offset + entity["end"],
+            })
+    return results
 
 
 app = FastAPI(title="GLiNER")
@@ -164,20 +201,13 @@ def health():
 
 @app.post("/extract", dependencies=[Depends(checkApiKey)])
 def extract(request: ExtractRequest):
+    if (request.text is None) == (request.texts is None):
+        raise HTTPException(status_code=422, detail='Send either "text" or "texts"')
     threshold = THRESHOLD if request.threshold is None else request.threshold
-    entities = []
-    with torch.inference_mode():
-        for offset, chunk in chunks(request.text):
-            for entity in model.predict_entities(chunk, request.labels, threshold=threshold,
-                                                 flat_ner=not request.multiLabel, multi_label=request.multiLabel):
-                entities.append({
-                    "text": entity["text"],
-                    "label": entity["label"],
-                    "score": round(float(entity["score"]), 4),
-                    "start": offset + entity["start"],
-                    "end": offset + entity["end"],
-                })
-    return {"entities": entities}
+    if request.text is not None:
+        return {"entities": find([request.text], request.labels, threshold, request.multiLabel)[0]}
+    results = find(request.texts, request.labels, threshold, request.multiLabel)
+    return {"results": [{"entities": entities} for entities in results]}
 EOF
 
 echo "Creating start script at: /usr/local/bin/gliner-server-start"
@@ -189,6 +219,7 @@ export HF_HUB_DISABLE_TELEMETRY=1
 export GLINER_MODEL=\${GLINER_MODEL:-$(printf '%q' "${model}")}
 export GLINER_THRESHOLD=\${GLINER_THRESHOLD:-$(printf '%q' "${threshold}")}
 export GLINER_THREADS=\${GLINER_THREADS:-$(printf '%q' "${threads}")}
+export GLINER_BATCH_SIZE=\${GLINER_BATCH_SIZE:-$(printf '%q' "${batchSize}")}
 export GLINER_API_KEY=\${GLINER_API_KEY:-$(printf '%q' "${apiKey}")}
 exec /usr/local/bin/gliner-python -m uvicorn --app-dir /usr/local/lib/gliner-server server:app \\
   --host $(printf '%q' "${bindAddress}") --port $(printf '%q' "${port}") --no-access-log "\$@"
