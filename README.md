@@ -111,7 +111,7 @@ The distribution directories are `Ubuntu`, `Alpine`, `Debian`, `RHEL`, `Fedora` 
 
 `cosyses` detects the distribution and release from `/etc/os-release` and picks the most specific script that exists, falling back from the release directory to the version, the distribution and finally the application root. A `releases` file next to a script limits it to the releases listed there, which are the ones it was tested on. Without a version, the highest version that has a matching script is used.
 
-Scripts build on each other: a framework script like `cosyses PHP 8.4 magento.sh` installs the PHP CLI first if it is missing, and `Nginx/vhost.sh` puts together a virtual host from prepared building blocks (HTTP or SSL, path or proxy, PHP-FPM, basic auth) plus optional settings for Magento, Shopware, Symfony, Laravel, WordPress or Pimcore.
+Scripts build on each other: a framework script like `cosyses PHP 8.4 magento.sh` installs the PHP CLI first if it is missing, and `Nginx/vhost.sh` puts together a virtual host from prepared building blocks (HTTP or SSL, path or proxy, PHP-FPM, basic auth) plus optional settings for Magento, Shopware, Symfony, Laravel, WordPress or Pimcore, and for an application behind a proxy that ends TLS (the visitor's address from a header, HTTPS for PHP, the body size, files of the application's own directives, Magento's own `nginx.conf.sample`).
 
 ## Development
 
