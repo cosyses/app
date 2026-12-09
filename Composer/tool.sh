@@ -25,6 +25,9 @@ OPTIONS:
                     vendor
   --phpExtensions   Comma separated PHP extensions the tool needs, installed as packages of the PHP version, for
                     example: mbstring,xml
+  --dependencies    Comma separated packages with version constraints that are required together with the tool, to
+                    hold back a dependency the tool allows in a version it does not work with, for example:
+                    phpstan/phpstan:~2.3.0
 
 Example: ${scriptFileName} --packageName rector/rector --packageVersion ~2.8.0
 EOF
@@ -41,6 +44,7 @@ packageVersion=
 binaryNames=
 toolName=
 phpExtensions=
+dependencies=
 source "${cosysesPath}/prepare-parameters.sh"
 
 if [[ -z "${packageName}" ]]; then
@@ -104,8 +108,13 @@ echo "Installing ${packageName} ${packageVersion} into: ${toolPath}"
 # the tools are installed system-wide by root
 export COMPOSER_ALLOW_SUPERUSER=1
 echo "{}" > "${toolPath}/composer.json"
-composer require --working-dir "${toolPath}" --no-interaction --no-progress --no-cache --prefer-dist \
-  "${packageName}:${packageVersion}"
+packages=("${packageName}:${packageVersion}")
+if [[ -n "${dependencies}" ]]; then
+  IFS=',' read -r -a dependencyList <<< "${dependencies}"
+  echo "Requiring together with the tool: ${dependencyList[*]}"
+  packages+=("${dependencyList[@]}")
+fi
+composer require --working-dir "${toolPath}" --no-interaction --no-progress --no-cache --prefer-dist "${packages[@]}"
 
 IFS=',' read -r -a binaryNameList <<< "${binaryNames}"
 for binaryName in "${binaryNameList[@]}"; do
