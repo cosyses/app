@@ -125,9 +125,13 @@ if [[ -z "${sslPort}" ]]; then
   sslPort=443
 fi
 
+if [[ -z "${redirectTargetProtocol}" ]]; then
+  redirectTargetProtocol="https"
+fi
+
 if [[ -z "${webPath}" ]] || [[ "${webPath}" == "-" ]]; then
   if [[ -z "${proxyHost}" ]] || [[ "${proxyHost}" == "-" ]]; then
-    if [[ -z "${redirectTargetProtocol}" ]] || [[ "${redirectTargetServerName}" == "-" ]]; then
+    if [[ -z "${redirectTargetServerName}" ]] || [[ "${redirectTargetServerName}" == "-" ]]; then
       echo "No web path, proxy or redirect specified!"
       exit 1
     else
