@@ -13,8 +13,8 @@ usage: ${scriptFileName} options
 
 Installs Beszel (lightweight server monitoring) from the binaries of the GitHub release: the hub (web UI and
 history, PocketBase) or the agent (collects CPU, memory, disk, network, temperature and container stats).
-On a server it runs as the systemd service beszel-hub or beszel-agent as the user beszel, in a container
-with start and stop scripts.
+With systemd it runs as the service beszel-hub or beszel-agent as the user beszel, otherwise (in a
+container or a docker build) it gets start and stop scripts.
 
 OPTIONS:
   --help      Show this message
@@ -187,7 +187,9 @@ if [[ "${type}" == "agent" ]] && [[ "${docker}" == "yes" ]]; then
   usermod -a -G docker beszel
 fi
 
-if [[ ! -f /.dockerenv ]]; then
+# systemd when it runs (a server), otherwise start and stop scripts (a container, also during a docker build,
+# which has no /.dockerenv)
+if [[ -d /run/systemd/system ]]; then
   echo "Creating systemd service at: /etc/systemd/system/${beszelServiceName}.service"
   cat <<EOF >"/etc/systemd/system/${beszelServiceName}.service"
 [Unit]
