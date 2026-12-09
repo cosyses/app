@@ -102,7 +102,7 @@ add-file-content-after /etc/nginx/nginx.conf "worker_rlimit_nofile 32768;" "pid 
 
 usermod -a -G www-data nginx
 
-if [[ -f /.dockerenv ]]; then
+if [[ ! -d /run/systemd/system ]]; then
   echo "Creating start script at: /usr/local/bin/nginx.sh"
   cat <<EOF > /usr/local/bin/nginx.sh
 #!/usr/bin/env bash

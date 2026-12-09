@@ -36,10 +36,11 @@ fi
 
 add-file-content-before /etc/nginx/nginx.conf "    client_max_body_size ${size};" "    include /etc/nginx/conf.d/*.conf;" 1
 
-if [[ -f /.dockerenv ]]; then
-  echo "Reloading Nginx"
-  nginx -s reload
-else
+# systemd when it runs (a server), otherwise reload a running Nginx (a container; a docker build has none)
+if [[ -d /run/systemd/system ]]; then
   echo "Restarting Nginx"
   service nginx restart
+elif pgrep -x nginx >/dev/null; then
+  echo "Reloading Nginx"
+  nginx -s reload
 fi

@@ -91,12 +91,11 @@ server {
 }
 EOF
 
-if [[ ! -f /.dockerenv ]]; then
+# systemd when it runs (a server), otherwise reload a running Nginx (a container; a docker build has none)
+if [[ -d /run/systemd/system ]]; then
   echo "Restarting Nginx"
   service nginx restart
-else
-  if [[ -f /var/run/nginx.pid ]]; then
-    echo "Reloading Nginx"
-    nginx -s reload
-  fi
+elif pgrep -x nginx >/dev/null; then
+  echo "Reloading Nginx"
+  nginx -s reload
 fi

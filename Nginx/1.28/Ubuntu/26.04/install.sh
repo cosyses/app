@@ -101,7 +101,7 @@ replace-file-content /etc/nginx/nginx.conf "sendfile off" "sendfile on"
 replace-file-content /etc/nginx/nginx.conf "worker_connections  32768;" "worker_connections  1024;"
 add-file-content-after /etc/nginx/nginx.conf "worker_rlimit_nofile 32768;" "pid        ${nginxPidFile};" 1
 
-if [[ -f /.dockerenv ]]; then
+if [[ ! -d /run/systemd/system ]]; then
   echo "Creating start script at: /usr/local/bin/nginx.sh"
   cat <<EOF > /usr/local/bin/nginx.sh
 #!/usr/bin/env bash

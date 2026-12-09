@@ -42,8 +42,22 @@ OPTIONS:
   --redirectTargetServerName  Server name of target
   --application               Install configuration for this application
   --overwrite                 Overwrite existing files (yes/no), default: no
+  --defaultServer             Default server of the HTTP port, HTTP with FPM only (yes/no), default: no
+  --httpsBehindProxy          Tell PHP that the request is HTTPS (TLS ends at a proxy in front), HTTP with FPM only
+                              (yes/no), default: no
+  --realIpHeader              Header with the address of the visitor, e.g. CF-Connecting-IP, HTTP with FPM only
+                              (optional)
+  --realIpFrom                Comma separated addresses or ranges of the proxies whose header is trusted,
+                              default: 10.0.0.0/8,172.16.0.0/12,192.168.0.0/16
+  --clientMaxBodySize         Largest request body, e.g. 40m, HTTP with FPM only (optional)
+  --includeFile               Comma separated files with further directives of the server block, HTTP with FPM and
+                              HTTP redirect only (optional)
+  --magentoSample             With application magento: include this nginx.conf.sample of Magento instead of the
+                              locations of Cosyses, HTTP with FPM only (optional)
 
 Example: ${scriptFileName} --webPath /var/www/project01/htdocs --serverName project01.net --sslTerminated no --forceSsl yes
+Example: ${scriptFileName} --webPath /var/www/html --serverName www.example.com --sslTerminated yes --forceSsl no --fpmHostName app --application magento --magentoSample /etc/nginx/magento.conf --realIpHeader CF-Connecting-IP --defaultServer yes
+Example: ${scriptFileName} --serverName example.com --sslTerminated yes --redirectTargetServerName www.example.com
 EOF
 }
 
@@ -94,6 +108,13 @@ redirectTargetProtocol=
 redirectTargetServerName=
 application=
 overwrite=
+defaultServer=
+httpsBehindProxy=
+realIpHeader=
+realIpFrom=
+clientMaxBodySize=
+includeFile=
+magentoSample=
 source "${cosysesPath}/prepare-parameters.sh"
 
 if [[ -z "${httpPort}" ]]; then
@@ -408,6 +429,13 @@ else
           --rootPathIndex "${rootPathIndex}" \
           --rootPathFallback "${rootPathFallback}" \
           --application "${application}" \
+          --defaultServer "${defaultServer:--}" \
+          --httpsBehindProxy "${httpsBehindProxy:--}" \
+          --realIpHeader "${realIpHeader:--}" \
+          --realIpFrom "${realIpFrom:--}" \
+          --clientMaxBodySize "${clientMaxBodySize:--}" \
+          --includeFile "${includeFile:--}" \
+          --magentoSample "${magentoSample:--}" \
           --append yes
       else
         if [[ -n "${redirectTargetProtocol}" ]] && [[ "${redirectTargetProtocol}" != "-" ]] && [[ -n "${redirectTargetServerName}" ]] && [[ "${redirectTargetServerName}" != "-" ]]; then
@@ -423,6 +451,7 @@ else
             --serverName "${serverName}" \
             --redirectTargetProtocol "${redirectTargetProtocol}" \
             --redirectTargetServerName "${redirectTargetServerName}" \
+            --includeFile "${includeFile:--}" \
             --append yes
         else
           cosyses \
@@ -585,10 +614,11 @@ if [[ ${sslTerminated} == "no" ]]; then
   fi
 fi
 
-if [[ ! -f /.dockerenv ]]; then
+# systemd when it runs (a server), otherwise reload a running Nginx (a container; a docker build has none)
+if [[ -d /run/systemd/system ]]; then
   echo "Restarting Nginx"
   service nginx restart
-else
+elif pgrep -x nginx >/dev/null; then
   echo "Reloading Nginx"
   nginx -s reload
 fi

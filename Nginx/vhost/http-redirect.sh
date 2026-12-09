@@ -22,6 +22,7 @@ OPTIONS:
   --redirectTargetProtocol    Protocol of redirect target, default: https
   --redirectTargetServerName  Server name of target
   --append                    Append to existing configuration if configuration file already exists (yes/no), default: no
+  --includeFile               Comma separated files with further directives of the server block (optional)
 
 Example: ${scriptFileName} --serverName project01.net
 EOF
@@ -53,6 +54,7 @@ logLevel=
 serverName=
 redirectTargetProtocol=
 redirectTargetServerName=
+includeFile=
 append=
 source "${cosysesPath}/prepare-parameters.sh"
 
@@ -117,6 +119,16 @@ cat <<EOF | tee -a "${configurationFile}" > /dev/null
 server {
   listen ${httpPort};
   server_name ${serverName};
+EOF
+
+cosyses \
+  --applicationName "${applicationName}" \
+  --applicationVersion "${applicationVersion}" \
+  --applicationScript "vhost/prepare/server-directives.sh" \
+  --serverName "${serverName}" \
+  --includeFile "${includeFile:--}"
+
+cat <<EOF | tee -a "${configurationFile}" > /dev/null
   return 301 ${redirectTargetProtocol}://${redirectTargetServerName}\$request_uri;
   error_log ${logPath}/${serverName}-nginx-http-error.log ${logLevel};
   access_log ${logPath}/${serverName}-nginx-http-access.log;
