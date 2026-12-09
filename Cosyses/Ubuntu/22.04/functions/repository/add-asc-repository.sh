@@ -49,6 +49,9 @@ if [[ -n "${keyUri}" ]]; then
      rm -rf "/etc/apt/keyrings/${keyName}"
   fi
   curl -fsSL "${keyUri}" -o "/etc/apt/keyrings/${keyName}"
+  # apt verifies as the user _apt, which a restrictive umask (e.g. 027 on hardened servers) would lock out
+  chmod 0755 /etc/apt/keyrings
+  chmod 0644 "/etc/apt/keyrings/${keyName}"
 fi
 if [ -f "${aptFileName}" ]; then
   echo "${binaryEntry}" >> "${aptFileName}"

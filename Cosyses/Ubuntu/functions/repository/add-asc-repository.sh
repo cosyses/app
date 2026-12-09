@@ -21,6 +21,8 @@ echo "Installing repository: ${2}"
 if [[ -n "${keyUri}" ]]; then
   keyName=$(basename "${keyUri}")
   wget -qO- "${keyUri}" | tee "/etc/apt/trusted.gpg.d/${keyName}.asc"
+  # apt verifies as the user _apt, which a restrictive umask (e.g. 027 on hardened servers) would lock out
+  chmod 0644 "/etc/apt/trusted.gpg.d/${keyName}.asc"
 fi
 if [ -f "${aptFileName}" ]; then
   echo "${binaryEntry}" >> "${aptFileName}"
