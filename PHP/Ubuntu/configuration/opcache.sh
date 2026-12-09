@@ -143,7 +143,7 @@ EOF
   fi
 done
 
-if [[ -f /.dockerenv ]]; then
+if [[ ! -d /run/systemd/system ]]; then
   fpmPid=$(pgrep -f "php-fpm: master process.*/${phpVersion}/" || true)
   if [[ -n "${fpmPid}" ]]; then
     echo "Reloading PHP FPM"

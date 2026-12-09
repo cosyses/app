@@ -24,7 +24,7 @@ install-package php8.4-mysql
 install-package php8.4-xml
 install-package php8.4-zip
 
-if [[ ! -f /.dockerenv ]]; then
+if [[ -d /run/systemd/system ]]; then
   if [[ $(get-installed-package-version apache2 | wc -l) -gt 0 ]]; then
     service apache2 restart
     sleep 5

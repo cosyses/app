@@ -65,7 +65,7 @@ if [[ -n $(which phpenmod) ]]; then
   phpenmod solr
 fi
 
-if [[ ! -f /.dockerenv ]]; then
+if [[ -d /run/systemd/system ]]; then
   if [[ $(get-installed-package-version apache2 | wc -l) -gt 0 ]]; then
     service apache2 restart
     sleep 5

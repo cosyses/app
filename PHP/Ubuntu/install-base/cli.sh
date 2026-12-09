@@ -73,7 +73,7 @@ update-alternatives --set php "$(which php${phpVersion})"
 mkdir -p /var/www
 chown www-data: /var/www
 
-if [[ -f /.dockerenv ]]; then
+if [[ ! -d /run/systemd/system ]]; then
   echo "Creating start script at: /usr/local/bin/php.sh"
   cat <<EOF > /usr/local/bin/php.sh
 #!/usr/bin/env bash

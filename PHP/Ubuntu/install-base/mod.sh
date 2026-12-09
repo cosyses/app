@@ -68,7 +68,7 @@ update-alternatives --set php "$(which php${phpVersion})"
 
 chown www-data: /var/www
 
-if [[ -f /.dockerenv ]]; then
+if [[ ! -d /run/systemd/system ]]; then
   if [[ -f /usr/local/bin/apache.sh ]]; then
     echo "Copy start script at: /usr/local/bin/php.sh from /usr/local/bin/apache.sh"
     cp /usr/local/bin/apache.sh /usr/local/bin/php.sh

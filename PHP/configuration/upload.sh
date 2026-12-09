@@ -51,9 +51,13 @@ if [[ -f "/etc/php/${phpVersion}/fpm/php.ini" ]]; then
   replace-file-content "/etc/php/${phpVersion}/fpm/php.ini" "upload_max_filesize = ${size}" "upload_max_filesize = 2M"
 fi
 
-if [[ -f /.dockerenv ]]; then
-  echo "Reloading FPM"
-  kill -USR2 "$(ps aux | grep "php-fpm: master" | grep -v "grep php-fpm: master" | awk '{print $2}')"
-else
+# systemd when it runs (a server), otherwise reload a running FPM (a container; a docker build has none)
+if [[ -d /run/systemd/system ]]; then
   systemctl restart "php${phpVersion}-fpm"
+else
+  fpmPid=$(ps aux | grep "php-fpm: master" | grep -v "grep php-fpm: master" | awk '{print $2}')
+  if [[ -n "${fpmPid}" ]]; then
+    echo "Reloading FPM"
+    kill -USR2 ${fpmPid}
+  fi
 fi
