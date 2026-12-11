@@ -40,7 +40,16 @@ OPTIONS:
                        default: the one of the web application
   --bootstrapPath      Path of content files (*.yaml, *.xml exports) that are imported on the first start, when the
                        repositories are still empty, e.g. website.home.yaml, default: none
-  --start            Start Tomcat and wait until Magnolia is installed and answers (yes/no), default: no
+  --logsPath           Path of the logs of Magnolia, e.g. a directory mounted from a project; with a path of its own,
+                       Tomcat writes all files readable for every user (umask 0022 instead of 0027),
+                       default: <dataPath>/logs
+  --libPath            Path of additional jar files (e.g. the modules of a project), added to WEB-INF/lib of the web
+                       application by Tomcat without copying them, changes need a restart, default: none
+  --develop            Development mode of Magnolia (magnolia.develop), e.g. templates without cache (yes/no),
+                       default: no
+  --debugPort          Port of the Java debugger (JDWP) of Tomcat, e.g. 5005 for remote debugging from an IDE,
+                       default: none (no debugger)
+  --start              Start Tomcat and wait until Magnolia is installed and answers (yes/no), default: no
   --startTimeout       Seconds to wait for Magnolia, default: 1800
   --prepare            Only install Tomcat and download the web application into the cache (/var/cache/magnolia),
                        e.g. for an image, without deploying it (yes/no), default: no
@@ -74,6 +83,10 @@ publicUrl=
 superuserPassword=
 resourcesPath=
 bootstrapPath=
+logsPath=
+libPath=
+develop=
+debugPort=
 start=
 startTimeout=
 prepare=
@@ -157,6 +170,32 @@ if [[ -n "${bootstrapPath}" ]] && [[ ! -d "${bootstrapPath}" ]]; then
   exit 1
 fi
 
+if [[ -z "${logsPath}" ]]; then
+  logsPath="${dataPath}/logs"
+  logsReadable="no"
+else
+  logsReadable="yes"
+fi
+
+if [[ -n "${libPath}" ]] && [[ ! -d "${libPath}" ]]; then
+  >&2 echo "Library path not found: ${libPath}"
+  exit 1
+fi
+
+if [[ -z "${develop}" ]]; then
+  develop="no"
+fi
+
+if [[ "${develop}" != "yes" ]] && [[ "${develop}" != "no" ]]; then
+  >&2 echo "Invalid value for develop: ${develop}, use yes or no"
+  exit 1
+fi
+
+if [[ -n "${debugPort}" ]] && [[ ! "${debugPort}" =~ ^[0-9]+$ ]]; then
+  >&2 echo "Invalid debug port: ${debugPort}"
+  exit 1
+fi
+
 if [[ -z "${start}" ]]; then
   start="no"
 fi
@@ -216,6 +255,23 @@ tomcatUser=$(stat -c %U "${tomcatPath}")
 if [[ -f "${tomcatPath}/bin/setenv.sh" ]] && ! grep -q -- "-Xmx${heapSize} " "${tomcatPath}/bin/setenv.sh"; then
   echo "Setting heap size to: ${heapSize}"
   sed -i -E "s/-Xmx[^ \"]+/-Xmx${heapSize}/" "${tomcatPath}/bin/setenv.sh"
+fi
+
+# The debugger is an option of the whole Tomcat, an earlier one is replaced or removed
+if [[ -f "${tomcatPath}/bin/setenv.sh" ]]; then
+  sed -i -E "s/ ?-agentlib:jdwp=[^ \"]+//" "${tomcatPath}/bin/setenv.sh"
+  if [[ -n "${debugPort}" ]]; then
+    echo "Enabling the Java debugger on port: ${debugPort}"
+    sed -i -E "s/^CATALINA_OPTS=\"/CATALINA_OPTS=\"-agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=*:${debugPort} /" \
+      "${tomcatPath}/bin/setenv.sh"
+  fi
+
+  # Logs in a path of their own are read by others, e.g. on the host when the path is mounted from a project
+  sed -i '/^UMASK=/d' "${tomcatPath}/bin/setenv.sh"
+  if [[ "${logsReadable}" == "yes" ]]; then
+    echo "Writing files readable for every user (umask 0022)"
+    echo 'UMASK="0022"' >> "${tomcatPath}/bin/setenv.sh"
+  fi
 fi
 
 install-package ca-certificates
@@ -308,7 +364,8 @@ magnolia.update.auto=true
 magnolia.bootstrap.authorInstance=$([[ "${instance}" == "author" ]] && echo "true" || echo "false")
 magnolia.repositories.home=${dataPath}/repositories
 magnolia.repositories.jackrabbit.config=${repositoryConfiguration}
-magnolia.logs.dir=${dataPath}/logs
+magnolia.logs.dir=${logsPath}
+magnolia.develop=$([[ "${develop}" == "yes" ]] && echo "true" || echo "false")
 magnolia.exchange.history=${dataPath}/history
 magnolia.author.key.location=${dataPath}/magnolia-activation-keypair.properties
 magnolia.password.manager.key.location=${dataPath}/magnolia-password-manager-keypair.properties
@@ -342,8 +399,36 @@ EOF
   echo "magnolia.config.locations=\${magnolia.home}/WEB-INF/config/${contextPath}/microprofile-config.properties" >> "${propertiesFile}"
 fi
 
+# Tomcat adds the jar files of the library path to WEB-INF/lib, where Magnolia finds the modules in them
+contextFile="${tomcatPath}/conf/Catalina/localhost/${contextPath}.xml"
+if [[ -n "${libPath}" ]]; then
+  echo "Adding the jar files in: ${libPath} to: ${webappPath}/WEB-INF/lib"
+  mkdir -p "${contextFile%/*}"
+  cat <<EOF > "${contextFile}"
+<?xml version="1.0" encoding="UTF-8"?>
+<Context>
+  <Resources>
+    <PreResources className="org.apache.catalina.webresources.DirResourceSet" base="${libPath}" webAppMount="/WEB-INF/lib"/>
+  </Resources>
+</Context>
+EOF
+  chown -R "${tomcatUser}": "${tomcatPath}/conf/Catalina"
+elif [[ -f "${contextFile}" ]]; then
+  echo "Removing context file of an earlier installation: ${contextFile}"
+  rm -f "${contextFile}"
+fi
+
+# A logs path that exists already (e.g. mounted from a project) keeps its owner, Tomcat only needs to write into it
+if [[ ! -e "${logsPath}" ]]; then
+  mkdir -p "${logsPath}"
+  chown "${tomcatUser}": "${logsPath}"
+fi
 mkdir -p "${dataPath}"
 chown -R "${tomcatUser}": "${webappPath}" "${dataPath}"
+if ! su -s /bin/bash -c "test -w \"${logsPath}\"" "${tomcatUser}"; then
+  >&2 echo "The user ${tomcatUser} cannot write into the logs path: ${logsPath}"
+  exit 1
+fi
 
 if [[ "${start}" == "yes" ]]; then
   tomcatPidFile="${tomcatPath}/temp/tomcat.pid"
