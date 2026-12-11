@@ -36,7 +36,11 @@ OPTIONS:
                        default: http://localhost:<port>/magnoliaPublic
   --superuserPassword  Password of the user superuser, set on the first start instead of the interactive admin setup,
                        default: superuser
-  --start              Start Tomcat and wait until Magnolia is installed and answers (yes/no), default: no
+  --resourcesPath      Path of the light modules (magnolia.resources.dir), e.g. a directory mounted from a project,
+                       default: the one of the web application
+  --bootstrapPath      Path of content files (*.yaml, *.xml exports) that are imported on the first start, when the
+                       repositories are still empty, e.g. website.home.yaml, default: none
+  --start            Start Tomcat and wait until Magnolia is installed and answers (yes/no), default: no
   --startTimeout       Seconds to wait for Magnolia, default: 1800
   --prepare            Only install Tomcat and download the web application into the cache (/var/cache/magnolia),
                        e.g. for an image, without deploying it (yes/no), default: no
@@ -68,6 +72,8 @@ databaseUser=
 databasePassword=
 publicUrl=
 superuserPassword=
+resourcesPath=
+bootstrapPath=
 start=
 startTimeout=
 prepare=
@@ -144,6 +150,11 @@ fi
 
 if [[ -z "${superuserPassword}" ]]; then
   superuserPassword="superuser"
+fi
+
+if [[ -n "${bootstrapPath}" ]] && [[ ! -d "${bootstrapPath}" ]]; then
+  >&2 echo "Bootstrap path not found: ${bootstrapPath}"
+  exit 1
 fi
 
 if [[ -z "${start}" ]]; then
@@ -305,6 +316,21 @@ magnolia.superuser.bootstrap.enabled=true
 magnolia.superuser.bootstrap.interactive_setup=false
 magnolia.superuser.bootstrap.password=${superuserPassword}
 EOF
+
+if [[ -n "${resourcesPath}" ]]; then
+  echo "Using light modules in: ${resourcesPath}"
+  echo "magnolia.resources.dir=${resourcesPath}" >> "${propertiesFile}"
+fi
+
+# Files in WEB-INF/bootstrap/common are imported when the repositories are created, so only on the first start
+if [[ -n "${bootstrapPath}" ]]; then
+  bootstrapTargetPath="${webappPath}/WEB-INF/bootstrap/common"
+  mkdir -p "${bootstrapTargetPath}"
+  while IFS= read -r -d '' bootstrapFile; do
+    echo "Adding bootstrap file: ${bootstrapFile##*/}"
+    cp "${bootstrapFile}" "${bootstrapTargetPath}/"
+  done < <(find "${bootstrapPath}" -maxdepth 1 -type f \( -name '*.yaml' -o -name '*.xml' \) -print0 | sort -z)
+fi
 
 if [[ "${instance}" == "author" ]]; then
   echo "Publishing to: ${publicUrl}"
