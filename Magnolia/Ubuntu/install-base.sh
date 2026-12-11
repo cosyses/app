@@ -429,6 +429,10 @@ if ! su -s /bin/bash -c "test -w \"${logsPath}\"" "${tomcatUser}"; then
   >&2 echo "The user ${tomcatUser} cannot write into the logs path: ${logsPath}"
   exit 1
 fi
+# Files written before with the default umask of Tomcat, e.g. catalina.out of a start before the installation
+if [[ "${logsReadable}" == "yes" ]]; then
+  find "${logsPath}" "${tomcatPath}/logs" -type f -user "${tomcatUser}" -exec chmod a+r {} +
+fi
 
 if [[ "${start}" == "yes" ]]; then
   tomcatPidFile="${tomcatPath}/temp/tomcat.pid"
