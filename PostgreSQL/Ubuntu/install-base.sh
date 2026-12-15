@@ -63,6 +63,13 @@ fi
 
 export DEBIAN_FRONTEND=noninteractive
 
+# Set by the version specific install.sh: releases without packages of the version get them from the PostgreSQL project
+# shellcheck disable=SC2154
+if [[ "${postgresqlRepository}" == "pgdg" ]]; then
+  install-package ca-certificates
+  add-asc-repository pgdg.list https://apt.postgresql.org/pub/repos/apt "$(lsb_release -cs)-pgdg" main https://www.postgresql.org/media/keys/ACCC4CF8.asc
+fi
+
 echo "Installing PostgreSQL ${postgresqlVersion}"
 install-package "postgresql-${postgresqlVersion}"
 install-package "postgresql-client-${postgresqlVersion}"
