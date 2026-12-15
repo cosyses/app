@@ -100,11 +100,16 @@ pkill -x MailHog || true
 EOF
   chmod 0755 /usr/local/bin/mailhog-stop.sh
 
+  # regular files, not links: the container start script only runs files (find -type f)
   if [[ -d /usr/local/lib/start/ ]]; then
-    ln -sf /usr/local/bin/mailhog-start.sh /usr/local/lib/start/10-mailhog.sh
+    echo "Creating start script at: /usr/local/lib/start/10-mailhog.sh"
+    printf '#!/usr/bin/env bash\n/usr/local/bin/mailhog-start.sh\n' > /usr/local/lib/start/10-mailhog.sh
+    chmod 0755 /usr/local/lib/start/10-mailhog.sh
   fi
   if [[ -d /usr/local/lib/stop/ ]]; then
-    ln -sf /usr/local/bin/mailhog-stop.sh /usr/local/lib/stop/10-mailhog.sh
+    echo "Creating stop script at: /usr/local/lib/stop/10-mailhog.sh"
+    printf '#!/usr/bin/env bash\n/usr/local/bin/mailhog-stop.sh\n' > /usr/local/lib/stop/10-mailhog.sh
+    chmod 0755 /usr/local/lib/stop/10-mailhog.sh
   fi
 
   /usr/local/bin/mailhog-stop.sh
