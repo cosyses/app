@@ -137,14 +137,17 @@ pkill -9 -u mssql -f /opt/mssql/bin/sqlservr || true
 EOF
   chmod 0755 /usr/local/bin/mssql-stop.sh
 
+  # regular files, not links: the container start script only runs files (find -type f)
   if [[ -d /usr/local/lib/start/ ]]; then
     echo "Creating start script at: /usr/local/lib/start/10-mssql.sh"
-    ln -sf /usr/local/bin/mssql-start.sh /usr/local/lib/start/10-mssql.sh
+    printf '#!/usr/bin/env bash\n/usr/local/bin/mssql-start.sh\n' > /usr/local/lib/start/10-mssql.sh
+    chmod 0755 /usr/local/lib/start/10-mssql.sh
   fi
 
   if [[ -d /usr/local/lib/stop/ ]]; then
     echo "Creating stop script at: /usr/local/lib/stop/10-mssql.sh"
-    ln -sf /usr/local/bin/mssql-stop.sh /usr/local/lib/stop/10-mssql.sh
+    printf '#!/usr/bin/env bash\n/usr/local/bin/mssql-stop.sh\n' > /usr/local/lib/stop/10-mssql.sh
+    chmod 0755 /usr/local/lib/stop/10-mssql.sh
   fi
 
   /usr/local/bin/mssql-start.sh
