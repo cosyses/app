@@ -25,8 +25,42 @@ if [[ -z "${nodejsVersion}" ]]; then
   exit 1
 fi
 
-# Versions without NodeSource packages are built from source
-if [[ -n "${nodejsBuildVersion}" ]]; then
+# Versions without NodeSource packages are installed from the binaries of the Node.js project or built from source
+if [[ -n "${nodejsBinaryVersion}" ]]; then
+  architecture=$(uname -m)
+  if [[ "${architecture}" == "x86_64" ]]; then
+    platform="linux-x64"
+  elif [[ "${architecture}" == "aarch64" ]]; then
+    platform="linux-arm64"
+  else
+    >&2 echo "Unsupported architecture: ${architecture}"
+    exit 1
+  fi
+
+  install-package xz-utils
+
+  if [[ "$(/usr/local/bin/node --version 2>/dev/null)" == "v${nodejsBinaryVersion}" ]]; then
+    echo "Node.js ${nodejsBinaryVersion} already installed"
+  else
+    # The Node.js project keeps the builds of all versions, so this version stays installable
+    downloadUrl="https://nodejs.org/dist/v${nodejsBinaryVersion}"
+    fileName="node-v${nodejsBinaryVersion}-${platform}.tar.xz"
+    downloadPath=$(mktemp -d)
+
+    echo "Downloading Node.js ${nodejsBinaryVersion} from: ${downloadUrl}/${fileName}"
+    wget -nv -O "${downloadPath}/${fileName}" "${downloadUrl}/${fileName}"
+    wget -q -O "${downloadPath}/SHASUMS256.txt" "${downloadUrl}/SHASUMS256.txt"
+
+    echo "Verifying checksum"
+    (cd "${downloadPath}" && grep " ${fileName}\$" SHASUMS256.txt | sha256sum -c -)
+
+    echo "Extracting to: /usr/local"
+    tar -xJf "${downloadPath}/${fileName}" -C /usr/local --strip-components=1 --no-same-owner --exclude='*/CHANGELOG.md' --exclude='*/LICENSE' --exclude='*/README.md'
+    rm -rf "${downloadPath}"
+  fi
+
+  echo "Installed Node.js $(/usr/local/bin/node --version) with npm $(/usr/local/bin/npm --version)"
+elif [[ -n "${nodejsBuildVersion}" ]]; then
   install-package build-essential
 
   mkdir -p /tmp/node.js
