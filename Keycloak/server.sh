@@ -20,6 +20,7 @@ A realm file is imported when the server starts; a realm that exists already is 
 OPTIONS:
   --help           Show this message
   --port           HTTP port, default: 8080
+  --bindAddress    Address to listen on, default: 127.0.0.1 or 0.0.0.0 if docker environment
   --adminUser      Name of the first administrator, default: admin
   --adminPassword  Password of the first administrator
   --realmFile      Path of a realm export (JSON) to import on start, default: none
@@ -29,6 +30,7 @@ EOF
 }
 
 port=
+bindAddress=
 adminUser=
 adminPassword=
 realmFile=
@@ -43,6 +45,15 @@ source "${cosysesPath}/prepare-parameters.sh"
 
 if [[ -z "${port}" ]]; then
   port="8080"
+fi
+
+# Development mode listens only on localhost by default, other containers and a proxy could not reach it
+if [[ -z "${bindAddress}" ]]; then
+  if [[ -f /.dockerenv ]]; then
+    bindAddress="0.0.0.0"
+  else
+    bindAddress="127.0.0.1"
+  fi
 fi
 
 if [[ -z "${adminUser}" ]]; then
@@ -80,7 +91,7 @@ fi
 # The server keeps files relative to its working directory, so it has to be writable for its user
 cd /opt/keycloak/current/data
 exec setpriv --reuid keycloak --regid keycloak --init-groups env HOME=/opt/keycloak \\
-  /opt/keycloak/current/bin/kc.sh start-dev --http-port $(printf '%q' "${port}") --proxy-headers xforwarded --import-realm "\$@"
+  /opt/keycloak/current/bin/kc.sh start-dev --http-host $(printf '%q' "${bindAddress}") --http-port $(printf '%q' "${port}") --proxy-headers xforwarded --import-realm "\$@"
 EOF
 chmod 0700 /usr/local/bin/keycloak-start
 
