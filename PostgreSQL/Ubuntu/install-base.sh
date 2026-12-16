@@ -70,13 +70,31 @@ if [[ "${postgresqlRepository}" == "pgdg" ]]; then
   add-asc-repository pgdg.list https://apt.postgresql.org/pub/repos/apt "$(lsb_release -cs)-pgdg" main https://www.postgresql.org/media/keys/ACCC4CF8.asc
 fi
 
-echo "Installing PostgreSQL ${postgresqlVersion}"
-install-package "postgresql-${postgresqlVersion}"
-install-package "postgresql-client-${postgresqlVersion}"
-
 configurationPath="/etc/postgresql/${postgresqlVersion}/main"
 dataPath="/var/lib/postgresql/${postgresqlVersion}/main"
 binPath="/usr/lib/postgresql/${postgresqlVersion}/bin"
+
+# A new container with a data volume at /var/lib/postgresql finds the data of an earlier one without its configuration,
+# which lives in /etc: the package then fails to set the cluster up. The data is moved aside, a new cluster is created
+# for its configuration and the data is put back in its place.
+keptDataPath=
+if [[ -f "${dataPath}/PG_VERSION" ]] && [[ ! -f "${configurationPath}/postgresql.conf" ]]; then
+  keptDataPath="${dataPath}.kept"
+  if [[ -e "${keptDataPath}" ]]; then
+    >&2 echo "Found data of an earlier installation at: ${keptDataPath}, move it back to ${dataPath} or remove it"
+    exit 1
+  fi
+  if [[ "$(cat "${dataPath}/PG_VERSION")" != "${postgresqlVersion}" ]]; then
+    >&2 echo "Data at ${dataPath} is of PostgreSQL $(cat "${dataPath}/PG_VERSION"), not ${postgresqlVersion}"
+    exit 1
+  fi
+  echo "Keeping existing data at: ${dataPath}"
+  mv "${dataPath}" "${keptDataPath}"
+fi
+
+echo "Installing PostgreSQL ${postgresqlVersion}"
+install-package "postgresql-${postgresqlVersion}"
+install-package "postgresql-client-${postgresqlVersion}"
 
 if [[ ! -f "${configurationPath}/postgresql.conf" ]]; then
   echo "Creating cluster"
@@ -143,6 +161,16 @@ pg_ctlcluster ${postgresqlVersion} main stop
 EOF
     chmod +x /usr/local/lib/stop/10-postgresql.sh
   fi
+fi
+
+if [[ -n "${keptDataPath}" ]]; then
+  echo "Using existing data from: ${keptDataPath}"
+  if pg_ctlcluster "${postgresqlVersion}" main status > /dev/null; then
+    pg_ctlcluster "${postgresqlVersion}" main stop
+  fi
+  rm -rf "${dataPath}"
+  mv "${keptDataPath}" "${dataPath}"
+  chown -R postgres:postgres "${dataPath}"
 fi
 
 echo "Starting PostgreSQL"
