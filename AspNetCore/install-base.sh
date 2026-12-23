@@ -11,7 +11,7 @@ cat >&2 << EOF
 
 usage: ${scriptFileName} options
 
-Creates an ASP.NET Core project (C#, Razor Pages) in a directory, or takes over the project the directory already has
+Creates an ASP.NET Core project (C#) in a directory, or takes over the project the directory already has
 (one *.csproj file). Writes its settings to .env, builds it and runs it as a service. The .NET SDK has to be installed
 (cosyses DotNet ${aspNetCoreVersion}).
 
@@ -24,6 +24,8 @@ OPTIONS:
   --appPath           Directory of the project
   --user              System user who owns the project and runs it, default: the owner of the directory, www-data if it
                       is root or the directory does not exist
+  --template          Kind of a new project: webapp (Razor Pages), mvc, blazor (rendered on the server) or webapi (Minimal
+                      APIs), default: webapp
   --mode              production (publishes to bin/publish and runs it) or development (dotnet watch, applies changes),
                       default: production
   --hostName          Comma separated host names of the application, localhost is always added, default: localhost
@@ -57,6 +59,7 @@ fi
 
 appPath=
 user=
+template=
 mode=
 hostName=
 port=
@@ -74,6 +77,15 @@ frameworkName="aspnetcore"
 frameworkPort="5000"
 source "${cosysesPath}/Cosyses/framework.sh"
 
+if [[ -z "${template}" ]]; then
+  template="webapp"
+fi
+
+if [[ ! "${template}" =~ ^(webapp|mvc|blazor|webapi)$ ]]; then
+  >&2 echo "Invalid template: ${template}, use webapp, mvc, blazor or webapi"
+  exit 1
+fi
+
 if ! dotnet --list-sdks 2>/dev/null | grep -q "^${aspNetCoreVersion//./\\.}\."; then
   >&2 echo "ASP.NET Core ${aspNetCoreVersion} needs the .NET SDK ${aspNetCoreVersion}, install it first (cosyses DotNet ${aspNetCoreVersion})"
   exit 1
@@ -90,15 +102,20 @@ if [[ "${#projectFiles[@]}" -gt 1 ]]; then
   >&2 echo "More than one project file found in: ${appPath}"
   exit 1
 fi
-projectFile="${projectFiles[0]:-App.csproj}"
+# The root component of a Blazor project is called App already
+projectName="App"
+if [[ "${template}" == "blazor" ]]; then
+  projectName="Web"
+fi
+projectFile="${projectFiles[0]:-${projectName}.csproj}"
 
 # Without HTTPS in the application, the server in front of it takes care of that
-createCommand="dotnet new webapp --name App --output project --framework net${aspNetCoreVersion} --no-https --no-restore"
+createCommand="dotnet new ${template} --name ${projectName} --output project --framework net${aspNetCoreVersion} --no-https --no-restore"
 createCommand+=" && cp $(printf '%q' "${cosysesPath}/AspNetCore/project/.gitignore") project/"
 if [[ "${demo}" == "yes" ]]; then
-  createCommand+=" && cp -r $(printf '%q' "${cosysesPath}/AspNetCore/demo")/. project/"
-  createCommand+=" && dotnet add project/App.csproj package Microsoft.EntityFrameworkCore.Sqlite --version '${aspNetCoreVersion}.*'"
-  createCommand+=" && dotnet add project/App.csproj package Npgsql.EntityFrameworkCore.PostgreSQL --version '${aspNetCoreVersion}.*'"
+  createCommand+=" && cp -r $(printf '%q' "${cosysesPath}/AspNetCore/demo/common")/. $(printf '%q' "${cosysesPath}/AspNetCore/demo/${template}")/. project/"
+  createCommand+=" && dotnet add project/${projectName}.csproj package Microsoft.EntityFrameworkCore.Sqlite --version '${aspNetCoreVersion}.*'"
+  createCommand+=" && dotnet add project/${projectName}.csproj package Npgsql.EntityFrameworkCore.PostgreSQL --version '${aspNetCoreVersion}.*'"
 fi
 
 cosyses \

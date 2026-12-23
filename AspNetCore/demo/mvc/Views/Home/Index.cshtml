@@ -1,10 +1,9 @@
-@page
-@model IndexModel
+@model NotesViewModel
 @{
-    ViewData["Title"] = "ASP.NET Core demo";
+    ViewData["Title"] = "ASP.NET Core MVC demo";
 }
 
-<h1>ASP.NET Core demo</h1>
+<h1>ASP.NET Core MVC demo</h1>
 <dl>
     <dt>ASP.NET Core</dt>
     <dd>@Environment.Version</dd>
@@ -12,9 +11,9 @@
     <dd>@Model.Database</dd>
 </dl>
 <h2>Notes</h2>
-<form method="post" class="d-flex flex-wrap gap-2 align-items-center mb-3">
+<form asp-action="Add" method="post" class="d-flex flex-wrap gap-2 align-items-center mb-3">
     <label asp-for="Text">Note</label>
-    <input asp-for="Text" class="form-control w-auto flex-grow-1" required>
+    <input asp-for="Text" class="form-control w-auto flex-grow-1" maxlength="200" required>
     <button class="btn btn-primary">Add</button>
     <span asp-validation-for="Text" class="text-danger w-100"></span>
 </form>

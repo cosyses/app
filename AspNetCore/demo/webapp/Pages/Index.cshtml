@@ -1,0 +1,30 @@
+@page
+@model IndexModel
+@{
+    ViewData["Title"] = "ASP.NET Core demo";
+}
+
+<h1>ASP.NET Core demo</h1>
+<dl>
+    <dt>ASP.NET Core</dt>
+    <dd>@Environment.Version</dd>
+    <dt>Database</dt>
+    <dd>@Model.Database</dd>
+</dl>
+<h2>Notes</h2>
+<form method="post" class="d-flex flex-wrap gap-2 align-items-center mb-3">
+    <label asp-for="Text">Note</label>
+    <input asp-for="Text" class="form-control w-auto flex-grow-1" maxlength="200" required>
+    <button class="btn btn-primary">Add</button>
+    <span asp-validation-for="Text" class="text-danger w-100"></span>
+</form>
+<ul>
+    @foreach (var note in Model.Notes)
+    {
+        <li>@note.Text <time class="text-secondary" datetime="@note.Created.ToString("s")Z">@note.Created.ToString("d MMM yyyy, HH:mm")</time></li>
+    }
+    @if (Model.Notes.Count == 0)
+    {
+        <li>No notes yet.</li>
+    }
+</ul>

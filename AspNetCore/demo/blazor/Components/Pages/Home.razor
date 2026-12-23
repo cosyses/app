@@ -1,0 +1,60 @@
+@page "/"
+@using Demo.Data
+@inject NoteContext Context
+@inject NavigationManager Navigation
+
+<PageTitle>Blazor demo</PageTitle>
+
+<h1>Blazor demo</h1>
+<dl>
+    <dt>ASP.NET Core</dt>
+    <dd>@Environment.Version</dd>
+    <dt>Database</dt>
+    <dd>@Context.DatabaseName()</dd>
+</dl>
+<h2>Notes</h2>
+<form method="post" @onsubmit="Add" @formname="notes">
+    <AntiforgeryToken />
+    <label for="text">Note</label>
+    <input id="text" name="Text" type="text" maxlength="200" value="@Text" required>
+    <button class="btn btn-primary">Add</button>
+    @if (invalid)
+    {
+        <p>A note has 1 to 200 characters.</p>
+    }
+</form>
+<ul>
+    @foreach (var note in notes)
+    {
+        <li>@note.Text <time datetime="@($"{note.Created:s}Z")">@note.Created.ToString("d MMM yyyy, HH:mm")</time></li>
+    }
+    @if (notes.Count == 0)
+    {
+        <li>No notes yet.</li>
+    }
+</ul>
+
+@code {
+    private List<Note> notes = [];
+    private bool invalid;
+
+    [SupplyParameterFromForm]
+    private string? Text { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        notes = await Context.LatestNotesAsync();
+    }
+
+    private async Task Add()
+    {
+        if (await Context.AddNoteAsync(Text))
+        {
+            Navigation.NavigateTo("/");
+        }
+        else
+        {
+            invalid = true;
+        }
+    }
+}

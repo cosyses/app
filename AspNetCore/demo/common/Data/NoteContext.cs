@@ -1,7 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using Microsoft.EntityFrameworkCore;
 
-namespace App.Data;
+namespace Demo.Data;
 
 public class Note
 {
