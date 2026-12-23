@@ -84,9 +84,18 @@ cosyses list            # applications available for this distribution release
 cosyses list PHP        # versions of an application available for this release
 ```
 
-The repository currently covers Apache, Beszel, Box, Caddy, Chromium, Claude Code, cloudflared, CodeGraph, CodeSniffer, Composer, ComposerRequireChecker, Cron, CSpell, ddev, Docker, .NET (DotNet: SDK and services), Elasticsearch, ESLint, Fail2Ban, GitHub CLI, GitHub Actions runner, GLiNER, Go, Gradle, Graphify, Helm, Jaeger, Java, Keycloak, Kubernetes, Librsvg, llama.cpp, Magnolia, MailCatcher, MailHog, MariaDB, Maven, mhsendmail, MongoDB, MySQL, Nginx, Node.js, OpenLDAP, OpenSearch, OpenSSH, OpenVPN, PHP, Phpacker, PHPCPD, phpMyAdmin, PHPStanDeprecationRules, Postfix, PostgreSQL (with pgvector), Python, RabbitMQ, Rclone, Rector, Redis, Ruby, Rust, ShellCheck, Smartmontools, Solr, SQL Server (SQLServer), Tini, Tomcat, Traefik, Valkey, Varnish, WP-CLI and Xdebug.
+The repository currently covers Apache, Beszel, Box, Bun, Caddy, Chromium, Claude Code, cloudflared, CodeGraph, CodeSniffer, Composer, ComposerRequireChecker, Cron, CSpell, ddev, Docker, .NET (DotNet: SDK and services), Elasticsearch, Elixir, Erlang, ESLint, Fail2Ban, GitHub CLI, GitHub Actions runner, GLiNER, Go, Gradle, Graphify, Helm, Jaeger, Java, Keycloak, Kubernetes, Librsvg, llama.cpp, Magnolia, MailCatcher, MailHog, MariaDB, Maven, mhsendmail, MongoDB, MySQL, Nginx, Node.js, OpenLDAP, OpenSearch, OpenSSH, OpenVPN, PHP, Phpacker, PHPCPD, phpMyAdmin, PHPStanDeprecationRules, Postfix, PostgreSQL (with pgvector), Python, RabbitMQ, Rclone, Rector, Redis, Ruby, Rust, ShellCheck, Smartmontools, Solr, SQL Server (SQLServer), Tini, Tomcat, Traefik, Valkey, Varnish, WP-CLI and Xdebug.
 
 Besides the server software, Cosyses installs applications on a prepared server: Magento 2.4, Shopware 6.7, WordPress, Laravel, Symfony and Pimcore. Their routines create the project with Composer (`Composer/create-project.sh`, credentials with `Composer/auth.sh`) and run the application's own installer as the web user, with database, search, cache and admin settings as options; Magento and Shopware also have scripts for cache, build, update and sample data. Not every version exists for every release; `cosyses list` shows what works on the current machine, and [cosyses.app](https://www.cosyses.app/tools) lists every routine with its versions and releases.
+
+Projects in other languages (Node.js, Python, Go, Rust, Ruby, Elixir, .NET, …) use two shared scripts: `Cosyses/create-project.sh` creates a project with the command of its framework or takes over an existing one, installs its dependencies and builds it, and `Cosyses/service.sh` runs it as a service, in containers and with systemd:
+
+```
+cosyses --applicationName Cosyses --applicationScript create-project.sh --appPath /var/www/app --projectFile package.json --createCommand "npm create --yes vite@latest project -- --template react-ts" --buildCommand "npm run build"
+cosyses --applicationName Cosyses --applicationScript service.sh --name app --path /var/www/app --command "npm run preview" --start yes
+```
+
+[FRAMEWORKS.md](FRAMEWORKS.md) lists the web frameworks that are planned and covered.
 
 ### Updating and removing
 
