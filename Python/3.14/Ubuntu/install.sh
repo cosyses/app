@@ -11,9 +11,9 @@ cat >&2 << EOF
 
 usage: ${scriptFileName} options
 
-Installs Python 3.14 from the deadsnakes PPA with venv and the headers for building packages, next to the Python 3.10 of
-Ubuntu 22.04: python3 stays 3.10 (Ubuntu's own tools need it), the new one is python3.14. Install the packages of an
-application into its own environment (python3.14 -m venv <path>), which has pip.
+Installs Python 3.14 from the deadsnakes PPA with venv and the headers for building packages, next to the Python of
+Ubuntu (3.10 in 22.04, 3.12 in 24.04): python3 stays that one (Ubuntu's own tools need it), the new one is python3.14.
+Install the packages of an application into its own environment (python3.14 -m venv <path>), which has pip.
 
 OPTIONS:
   --help  Show this message
