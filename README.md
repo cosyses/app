@@ -95,7 +95,7 @@ cosyses --applicationName Cosyses --applicationScript create-project.sh --appPat
 cosyses --applicationName Cosyses --applicationScript service.sh --name app --path /var/www/app --command "npm run preview" --start yes
 ```
 
-Django has a routine of its own on top of them: `cosyses Django 6.1 --appPath /var/www/django --databaseHost localhost --databasePassword secret` creates a project (or takes over an existing one), migrates the database and runs it with Gunicorn, or with the reloading development server with `--mode development`; `--demo yes` adds a small demo application.
+Django and Next.js have routines of their own on top of them, with the same options: `cosyses Django 6.1 --appPath /var/www/django --databaseHost localhost --databasePassword secret` creates a project (or takes over an existing one), prepares it and runs it as a service, or with the reloading development server with `--mode development`; `--demo yes` adds a small demo application.
 
 [FRAMEWORKS.md](FRAMEWORKS.md) lists the web frameworks that are planned and covered.
 

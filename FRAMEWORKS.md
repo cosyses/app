@@ -16,7 +16,7 @@ The 101 technologies listed on [fewe.dev](https://www.fewe.dev/en/technologies) 
 ## Commonly used
 
 - PHP: [x] Laravel, [x] Symfony
-- JavaScript / TypeScript: [ ] Next.js, [ ] React, [ ] Vue.js, [ ] Angular, [ ] Angular SSR, [ ] Nuxt, [ ] Express, [ ] NestJS
+- JavaScript / TypeScript: [x] Next.js, [ ] React, [ ] Vue.js, [ ] Angular, [ ] Angular SSR, [ ] Nuxt, [ ] Express, [ ] NestJS
 - Python: [x] Django, [ ] FastAPI, [ ] Flask
 - Java, Kotlin: [ ] Spring Boot
 - .NET: [ ] ASP.NET Core, [ ] ASP.NET Core MVC, [ ] Razor Pages, [ ] Blazor, [ ] Minimal APIs

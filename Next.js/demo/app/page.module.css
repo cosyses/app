@@ -1,0 +1,45 @@
+.page {
+  font: 1rem/1.5 system-ui, sans-serif;
+  max-width: 40rem;
+  margin: 3rem auto;
+  padding: 0 1rem;
+  display: grid;
+  gap: 1rem;
+}
+
+.page dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.25rem 1.5rem;
+}
+
+.page dt {
+  font-weight: 600;
+}
+
+.page form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.page input {
+  flex: 1;
+  min-width: 12rem;
+}
+
+.page input,
+.page button {
+  font: inherit;
+  padding: 0.4rem 0.6rem;
+}
+
+.page ul {
+  padding-left: 1.25rem;
+}
+
+.page time {
+  opacity: 0.7;
+  font-size: 0.875rem;
+}
