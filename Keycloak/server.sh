@@ -11,21 +11,28 @@ cat >&2 << EOF
 
 usage: ${scriptFileName} options
 
-Sets up Keycloak (installed with: cosyses Keycloak) as a development server: HTTP, the built-in file database, no
-hostname check (kc.sh start-dev). Not for production. Writes the start script /usr/local/bin/keycloak-start and, in
-containers of the cosyses images, the start and stop scripts in /usr/local/lib/start and /usr/local/lib/stop.
+Sets up Keycloak (installed with: cosyses Keycloak) as a development server: HTTP, the built-in file database or a
+PostgreSQL database, no hostname check (kc.sh start-dev). Not for production. Writes the start script
+/usr/local/bin/keycloak-start and, in containers of the cosyses images, the start and stop scripts in
+/usr/local/lib/start and /usr/local/lib/stop.
 
 A realm file is imported when the server starts; a realm that exists already is left alone.
 
 OPTIONS:
-  --help           Show this message
-  --port           HTTP port, default: 8080
-  --bindAddress    Address to listen on, default: 127.0.0.1 or 0.0.0.0 if docker environment
-  --adminUser      Name of the first administrator, default: admin
-  --adminPassword  Password of the first administrator
-  --realmFile      Path of a realm export (JSON) to import on start, default: none
+  --help              Show this message
+  --port              HTTP port, default: 8080
+  --bindAddress       Address to listen on, default: 127.0.0.1 or 0.0.0.0 if docker environment
+  --adminUser         Name of the first administrator, default: admin
+  --adminPassword     Password of the first administrator
+  --realmFile         Path of a realm export (JSON) to import on start, default: none
+  --databaseHost      Host name of a PostgreSQL server, default: none (the built-in file database)
+  --databasePort      Port of the PostgreSQL server, default: 5432
+  --databaseName      Name of the database, default: keycloak
+  --databaseUser      User of the database, default: keycloak
+  --databasePassword  Password of the database user, required with --databaseHost
 
 Example: ${scriptFileName} --adminPassword secret --realmFile /var/www/app/keycloak/realm.json
+Example: ${scriptFileName} --adminPassword secret --databaseHost database --databasePassword secret
 EOF
 }
 
@@ -34,6 +41,11 @@ bindAddress=
 adminUser=
 adminPassword=
 realmFile=
+databaseHost=
+databasePort=
+databaseName=
+databaseUser=
+databasePassword=
 
 if [[ -z "${cosysesPath}" ]]; then
   >&2 echo "No cosyses path exported!"
@@ -76,10 +88,24 @@ if [[ -n "${realmFile}" ]] && [[ ! -f "${realmFile}" ]]; then
   exit 1
 fi
 
+databaseSettings=
+if [[ -n "${databaseHost}" ]]; then
+  if [[ -z "${databasePassword}" ]]; then
+    >&2 echo "No database password specified!"
+    usage
+    exit 1
+  fi
+  databaseSettings="export KC_DB=postgres
+export KC_DB_URL=$(printf '%q' "jdbc:postgresql://${databaseHost}:${databasePort:-5432}/${databaseName:-keycloak}")
+export KC_DB_USERNAME=$(printf '%q' "${databaseUser:-keycloak}")
+export KC_DB_PASSWORD=$(printf '%q' "${databasePassword}")"
+fi
+
 echo "Creating start script at: /usr/local/bin/keycloak-start"
 cat <<EOF > /usr/local/bin/keycloak-start
 #!/usr/bin/env bash
 # Written by: cosyses Keycloak server.sh
+${databaseSettings}
 export KC_BOOTSTRAP_ADMIN_USERNAME=$(printf '%q' "${adminUser}")
 export KC_BOOTSTRAP_ADMIN_PASSWORD=$(printf '%q' "${adminPassword}")
 realmFile=$(printf '%q' "${realmFile}")
