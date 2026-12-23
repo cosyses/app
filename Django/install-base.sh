@@ -76,25 +76,9 @@ serviceName=
 start=
 source "${cosysesPath}/prepare-parameters.sh"
 
-if [[ -z "${appPath}" ]]; then
-  >&2 echo "No app path specified!"
-  usage
-  exit 1
-fi
-
-if [[ -z "${user}" ]]; then
-  if [[ -d "${appPath}" ]]; then
-    user=$(stat -L -c '%U' "${appPath}")
-  fi
-  if [[ -z "${user}" ]] || [[ "${user}" == "root" ]] || [[ "${user}" == "UNKNOWN" ]]; then
-    user="www-data"
-  fi
-fi
-
-if ! id "${user}" > /dev/null 2>&1; then
-  >&2 echo "User: ${user} does not exist!"
-  exit 1
-fi
+frameworkName="django"
+frameworkPort="8000"
+source "${cosysesPath}/Cosyses/framework.sh"
 
 if [[ -z "${projectName}" ]]; then
   projectName="config"
@@ -103,59 +87,6 @@ fi
 if [[ ! "${projectName}" =~ ^[a-zA-Z_][a-zA-Z0-9_]*$ ]]; then
   >&2 echo "Invalid project name: ${projectName}, use letters, digits and _"
   exit 1
-fi
-
-if [[ -z "${mode}" ]]; then
-  mode="production"
-fi
-
-if [[ "${mode}" != "production" ]] && [[ "${mode}" != "development" ]]; then
-  >&2 echo "Invalid mode: ${mode}, use production or development"
-  exit 1
-fi
-
-if [[ -z "${hostName}" ]]; then
-  hostName="localhost"
-fi
-
-if [[ -z "${port}" ]]; then
-  port="8000"
-fi
-
-if [[ -z "${databasePort}" ]]; then
-  databasePort="5432"
-fi
-
-if [[ -z "${databaseName}" ]]; then
-  databaseName="django"
-fi
-
-if [[ -z "${databaseUser}" ]]; then
-  databaseUser="django"
-fi
-
-if [[ -n "${databaseHost}" ]] && [[ -z "${databasePassword}" ]]; then
-  >&2 echo "No database password specified!"
-  usage
-  exit 1
-fi
-
-if [[ -n "${adminUser}" ]] && [[ -z "${adminPassword}" ]]; then
-  >&2 echo "No admin password specified!"
-  usage
-  exit 1
-fi
-
-if [[ -z "${demo}" ]]; then
-  demo="no"
-fi
-
-if [[ -z "${serviceName}" ]]; then
-  serviceName="django"
-fi
-
-if [[ -z "${start}" ]]; then
-  start="yes"
 fi
 
 # The newest of the installed versions, python3 may be the older one of the distribution
@@ -196,36 +127,14 @@ cosyses \
   --createCommand "${createCommand}" \
   --user "${user}"
 
-source "${cosysesPath}/Cosyses/user-home.sh"
-
 # Runs manage.py as the project user
 runManage()
 {
-  (cd "${appPath}" && runuser -u "${user}" -- env HOME="${userHome}" PYTHONDONTWRITEBYTECODE=1 .venv/bin/python manage.py "$@" 2>&1)
+  runInApp env PYTHONDONTWRITEBYTECODE=1 .venv/bin/python manage.py "$@"
 }
 
-envFile="${appPath}/.env"
-
-# Sets a variable in the env file, everything behind the = is the value
-setEnvValue()
-{
-  local key="${1}"
-  local value="${2}"
-  local content
-  content=$(grep -vE "^${key}=" "${envFile}" || true)
-  {
-    if [[ -n "${content}" ]]; then
-      printf '%s\n' "${content}"
-    fi
-    printf '%s=%s\n' "${key}" "${value}"
-  } > "${envFile}"
-}
-
-echo "Writing settings to: ${envFile}"
-if [[ ! -f "${envFile}" ]]; then
-  install -o "${user}" -g "$(id -gn "${user}")" -m 0640 /dev/null "${envFile}"
-fi
-if ! grep -qE "^DJANGO_SECRET_KEY=.+" "${envFile}"; then
+createEnvFile
+if ! hasEnvValue DJANGO_SECRET_KEY; then
   setEnvValue DJANGO_SECRET_KEY "$("${pythonCommand}" -c 'import secrets; print(secrets.token_urlsafe(50))')"
 fi
 if [[ "${mode}" == "development" ]]; then
@@ -240,19 +149,9 @@ if [[ -n "${databaseHost}" ]]; then
   setEnvValue DJANGO_DATABASE_NAME "${databaseName}"
   setEnvValue DJANGO_DATABASE_USER "${databaseUser}"
   setEnvValue DJANGO_DATABASE_PASSWORD "${databasePassword}"
-
-  echo "Waiting for database: ${databaseHost}:${databasePort}"
-  for ((i = 1; i <= 60; i++)); do
-    if (echo > "/dev/tcp/${databaseHost}/${databasePort}") 2>/dev/null; then
-      break
-    fi
-    if [[ "${i}" == 60 ]]; then
-      >&2 echo "Database not available: ${databaseHost}:${databasePort}"
-      exit 1
-    fi
-    sleep 1
-  done
 fi
+
+waitForDatabase
 
 echo "Migrating database"
 runManage migrate --noinput
@@ -271,22 +170,10 @@ if [[ -n "${adminUser}" ]]; then
   fi
 fi
 
-if [[ "${serviceName}" != "-" ]]; then
-  if [[ "${mode}" == "production" ]]; then
-    command=".venv/bin/gunicorn ${projectName}.wsgi --bind 0.0.0.0:${port} --workers 2"
-  else
-    command=".venv/bin/python manage.py runserver 0.0.0.0:${port}"
-  fi
-
-  cosyses \
-    --applicationName Cosyses \
-    --applicationScript service.sh \
-    --name "${serviceName}" \
-    --path "${appPath}" \
-    --command "${command}" \
-    --user "${user}" \
-    --home "${userHome}" \
-    --description "${serviceName} (Django)" \
-    --writtenBy "cosyses Django" \
-    --start "${start}"
+if [[ "${mode}" == "production" ]]; then
+  serviceCommand=".venv/bin/gunicorn ${projectName}.wsgi --bind 0.0.0.0:${port} --workers 2"
+else
+  serviceCommand=".venv/bin/python manage.py runserver 0.0.0.0:${port}"
 fi
+
+createService "${serviceCommand}" --description "${serviceName} (Django)" --writtenBy "cosyses Django"
