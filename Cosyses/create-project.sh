@@ -14,7 +14,7 @@ usage: ${scriptFileName} options
 Creates a project in any language with the command of its framework, or keeps the project the directory already has, then
 installs its dependencies and builds it. The commands run as the user, with a home the user can write to. The project is
 created in a temporary directory and copied over, so the directory may exist already and contain other files (e.g. a
-mounted volume). The language has to be installed. PHP projects use: cosyses Composer create-project.sh
+mounted volume), which are kept. The language has to be installed. PHP projects use: cosyses Composer create-project.sh
 
 Without an install command, the dependencies are installed by the project file:
   package.json      npm ci (npm install without package-lock.json)
@@ -154,6 +154,15 @@ else
     >&2 echo "The create command wrote no project/${projectFile}!"
     exit 1
   fi
+
+  # Files the directory already has (e.g. a README.md) are not replaced by those of the framework
+  while IFS= read -r -d '' file; do
+    relativeFile="${file#"${tmpPath}/project/"}"
+    if [[ -e "${appPath}/${relativeFile}" ]] || [[ -L "${appPath}/${relativeFile}" ]]; then
+      echo "Keeping existing file: ${relativeFile}"
+      rm -f "${file}"
+    fi
+  done < <(find "${tmpPath}/project" ! -type d -print0)
 
   echo "Copying project to: ${appPath}"
   # The entries are copied one by one: copying "project/." would also set the times of the directory itself, which fails
