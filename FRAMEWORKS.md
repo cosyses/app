@@ -2,13 +2,13 @@
 
 The 101 technologies listed on [fewe.dev](https://www.fewe.dev/en/technologies) and their state in Cosyses. The goal for each one is a routine that creates (or takes over) a project, installs its dependencies, builds it and runs it as a service, shown by a running demo application.
 
-- Target: Ubuntu 22.04, an older release only if a framework needs it.
+- Target: Ubuntu 24.04 and 26.04, 22.04 only if a framework needs it. The `releases` file of each routine lists where it is tested.
 - `[x]` routine exists and is tested with a running demo application, `[ ]` open.
 - Variants of one framework become an option of its routine instead of an application of their own.
 
 ## Foundations
 
-- [x] Runtimes on Ubuntu 22.04: PHP 8.5, Java 25, Node.js 24.13 and 26.13, Bun 1.5, Python 3.14, .NET 10.0 and 11.0, Go 1.27, Ruby 4.0, Rust 1.100, Erlang 29.2, Elixir 1.20
+- [x] Runtimes on Ubuntu 22.04, 24.04 and 26.04: PHP 8.5, Java 25, Node.js 24.13 and 26.13, Bun 1.5, Python 3.14, .NET 10.0 and 11.0, Go 1.27, Ruby 4.0, Rust 1.100, Erlang 29.2, Elixir 1.20
 - [x] `Cosyses/create-project.sh`: creates a project with the command of its framework, or takes over an existing one (PHP: `Composer/create-project.sh`)
 - [x] `Cosyses/service.sh`: runs the application as a service, in containers and with systemd
 - [ ] Android SDK (for the mobile frameworks)
