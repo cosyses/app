@@ -8,7 +8,7 @@ The 101 technologies listed on [fewe.dev](https://www.fewe.dev/en/technologies) 
 
 ## Foundations
 
-- [x] Runtimes on Ubuntu 22.04: PHP 8.5, Java 25, Node.js 24.13, Bun 1.5, Python 3.14, .NET 10.0 and 11.0, Go 1.27, Ruby 4.0, Rust 1.100, Erlang 29.2, Elixir 1.20
+- [x] Runtimes on Ubuntu 22.04: PHP 8.5, Java 25, Node.js 24.13 and 26.13, Bun 1.5, Python 3.14, .NET 10.0 and 11.0, Go 1.27, Ruby 4.0, Rust 1.100, Erlang 29.2, Elixir 1.20
 - [x] `Cosyses/create-project.sh`: creates a project with the command of its framework, or takes over an existing one (PHP: `Composer/create-project.sh`)
 - [x] `Cosyses/service.sh`: runs the application as a service, in containers and with systemd
 - [ ] Android SDK (for the mobile frameworks)
@@ -16,10 +16,10 @@ The 101 technologies listed on [fewe.dev](https://www.fewe.dev/en/technologies) 
 ## Commonly used
 
 - PHP: [x] Laravel, [x] Symfony
-- JavaScript / TypeScript: [x] Next.js, [ ] React, [ ] Vue.js, [ ] Angular, [ ] Angular SSR, [ ] Nuxt, [ ] Express, [ ] NestJS
-- Python: [x] Django, [ ] FastAPI, [ ] Flask
+- JavaScript / TypeScript: [x] Next.js, [x] React, [x] Vue.js, [x] Angular, [x] Angular SSR (`Angular --ssr yes`), [x] Nuxt, [x] Express, [x] NestJS
+- Python: [x] Django, [x] FastAPI, [x] Flask
 - Java, Kotlin: [x] Spring Boot
-- .NET: [x] ASP.NET Core, [ ] ASP.NET Core MVC, [x] Razor Pages, [ ] Blazor, [ ] Minimal APIs
+- .NET: [x] ASP.NET Core, [x] ASP.NET Core MVC, [x] Razor Pages, [x] Blazor, [x] Minimal APIs (`AspNetCore --template webapp|mvc|blazor|webapi`)
 - Ruby: [x] Ruby on Rails
 - Go: [x] Gin
 
