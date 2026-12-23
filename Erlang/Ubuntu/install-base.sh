@@ -15,7 +15,13 @@ erlangVersionFile="${erlangPath}/cosyses-version"
 
 install-package ca-certificates
 install-package curl
-install-package libssl3
+# Named libssl3t64 since Ubuntu 24.04
+for sslPackage in libssl3t64 libssl3; do
+  if apt-cache pkgnames "${sslPackage}" | grep -qx "${sslPackage}"; then
+    install-package "${sslPackage}"
+    break
+  fi
+done
 install-package libncurses6
 install-package libstdc++6
 
