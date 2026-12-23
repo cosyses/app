@@ -1,0 +1,24 @@
+<% content_for :title, "Ruby on Rails demo" %>
+<h1>Ruby on Rails demo</h1>
+<dl>
+  <dt>Rails</dt><dd><%= Rails.version %></dd>
+  <dt>Ruby</dt><dd><%= RUBY_VERSION %></dd>
+  <dt>Database</dt><dd><%= Note.connection.adapter_name %></dd>
+</dl>
+<h2>Notes</h2>
+<%= form_with model: @note do |form| %>
+  <%= form.label :text, "Note" %>
+  <%= form.text_field :text, maxlength: 200, required: true %>
+  <%= form.button "Add" %>
+  <% @note.errors.full_messages.each do |message| %>
+    <p><%= message %></p>
+  <% end %>
+<% end %>
+<ul>
+  <% @notes.each do |note| %>
+    <li><%= note.text %> <%= time_tag note.created_at %></li>
+  <% end %>
+  <% if @notes.empty? %>
+    <li>No notes yet.</li>
+  <% end %>
+</ul>

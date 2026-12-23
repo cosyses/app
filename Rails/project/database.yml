@@ -1,0 +1,21 @@
+# The values come from .env
+default: &default
+  adapter: postgresql
+  encoding: unicode
+  max_connections: <%= ENV.fetch("RAILS_MAX_THREADS") { 5 } %>
+  host: <%= ENV["APP_DATABASE_HOST"].to_json %>
+  port: <%= ENV["APP_DATABASE_PORT"].to_json %>
+  username: <%= ENV["APP_DATABASE_USER"].to_json %>
+  password: <%= ENV["APP_DATABASE_PASSWORD"].to_json %>
+  database: <%= ENV["APP_DATABASE_NAME"].to_json %>
+
+development:
+  <<: *default
+
+# The tests erase their database, so it has to be another one than that of the application
+test:
+  <<: *default
+  database: <%= "#{ENV["APP_DATABASE_NAME"]}_test".to_json %>
+
+production:
+  <<: *default

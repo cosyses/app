@@ -20,8 +20,8 @@ The 101 technologies listed on [fewe.dev](https://www.fewe.dev/en/technologies) 
 - Python: [x] Django, [ ] FastAPI, [ ] Flask
 - Java, Kotlin: [ ] Spring Boot
 - .NET: [ ] ASP.NET Core, [ ] ASP.NET Core MVC, [ ] Razor Pages, [ ] Blazor, [ ] Minimal APIs
-- Ruby: [ ] Ruby on Rails
-- Go: [ ] Gin
+- Ruby: [x] Ruby on Rails
+- Go: [x] Gin
 
 ## Second most used
 
