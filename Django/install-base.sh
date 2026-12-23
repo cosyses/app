@@ -89,12 +89,7 @@ if [[ ! "${projectName}" =~ ^[a-zA-Z_][a-zA-Z0-9_]*$ ]]; then
   exit 1
 fi
 
-# The newest of the installed versions, python3 may be the older one of the distribution
-pythonCommand=$(compgen -c python3. | grep -E '^python3\.[0-9]+$' | sort -Vu | tail -n 1 || true)
-if [[ -z "${pythonCommand}" ]] || [[ "$(printf '%s\n' "${djangoPythonVersion}" "${pythonCommand#python}" | sort -V | head -n 1)" != "${djangoPythonVersion}" ]]; then
-  >&2 echo "Django ${djangoVersion} needs Python ${djangoPythonVersion} or newer, install it first (e.g. cosyses Python 3.14)"
-  exit 1
-fi
+pythonCommand=$(newestPython "${djangoPythonVersion}")
 
 newProject="no"
 if [[ ! -f "${appPath}/manage.py" ]]; then

@@ -74,11 +74,7 @@ frameworkName="nextjs"
 frameworkPort="3000"
 source "${cosysesPath}/Cosyses/framework.sh"
 
-nodeVersion=$(node --version 2>/dev/null || true)
-if [[ -z "${nodeVersion}" ]] || [[ "$(printf '%s\n' "${nextNodeVersion}" "${nodeVersion#v}" | sort -V | head -n 1)" != "${nextNodeVersion}" ]]; then
-  >&2 echo "Next.js ${nextVersion} needs Node.js ${nextNodeVersion} or newer, install it first (e.g. cosyses Node.js 24.13)"
-  exit 1
-fi
+requireNode "${nextNodeVersion}"
 
 createCommand="export NEXT_TELEMETRY_DISABLED=1"
 createCommand+=" && npx --yes 'create-next-app@~${nextVersion}.0' project --yes --ts --app --no-src-dir --no-tailwind --eslint --use-npm --disable-git --skip-install"

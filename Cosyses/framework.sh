@@ -95,6 +95,16 @@ source "${cosysesPath}/Cosyses/user-home.sh"
 
 envFile="${appPath}/.env"
 
+# A development server watches and writes files of the project (e.g. in node_modules), which breaks an installation next
+# to it. createService starts it again. A service in production mode runs until its replacement is ready
+if [[ "${start}" == "yes" ]] && grep -qs "COSYSES_MODE=development" "/usr/local/bin/${serviceName}-start"; then
+  if [[ -x "/usr/local/lib/stop/50-${serviceName}.sh" ]]; then
+    "/usr/local/lib/stop/50-${serviceName}.sh"
+  elif [[ ! -f /.dockerenv ]]; then
+    systemctl stop "${serviceName}"
+  fi
+fi
+
 # Creates the env file, readable only for the project user and its group
 createEnvFile()
 {
@@ -143,6 +153,45 @@ runInApp()
   (cd "${appPath}" && runuser -u "${user}" -- env HOME="${userHome}" LANG="${LANG:-C.UTF-8}" "$@" 2>&1)
 }
 
+# Runs a shell command in the project as the project user, with the variables of the env file
+runWithEnv()
+{
+  runInApp bash -c "set -ea; source $(printf '%q' "${envFile}"); set +a; ${1}"
+}
+
+# Prints the command of the newest Python installed, python3 may be the older one of the distribution. Fails if it is
+# older than the version
+newestPython()
+{
+  local command
+  command=$(compgen -c python3. | grep -E '^python3\.[0-9]+$' | sort -Vu | tail -n 1 || true)
+  if [[ -z "${command}" ]] || [[ "$(printf '%s\n' "${1}" "${command#python}" | sort -V | head -n 1)" != "${1}" ]]; then
+    >&2 echo "Python ${1} or newer is needed, install it first (e.g. cosyses Python 3.14)"
+    return 1
+  fi
+  echo "${command}"
+}
+
+# Fails if there is no Node.js of the version or newer
+requireNode()
+{
+  local version
+  version=$(node --version 2>/dev/null || true)
+  if [[ -z "${version}" ]] || [[ "$(printf '%s\n' "${1}" "${version#v}" | sort -V | head -n 1)" != "${1}" ]]; then
+    >&2 echo "Node.js ${1} or newer is needed, install it first (e.g. cosyses Node.js 26.13)"
+    return 1
+  fi
+}
+
+# Fails if there is no server for the built files of a project without a server of its own
+requireSirv()
+{
+  if [[ ! -x "$(command -v sirv)" ]]; then
+    >&2 echo "The production mode needs sirv to serve the built files, install it first (cosyses Sirv 3.0)"
+    return 1
+  fi
+}
+
 # Waits up to a minute for the database, if there is one
 waitForDatabase()
 {
@@ -174,7 +223,7 @@ createService()
     --applicationScript service.sh \
     --name "${serviceName}" \
     --path "${appPath}" \
-    --command "${command}" \
+    --command "export COSYSES_MODE=${mode}; ${command}" \
     --user "${user}" \
     --home "${userHome}" \
     --start "${start}" \
