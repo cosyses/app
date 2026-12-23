@@ -17,7 +17,7 @@ The 101 technologies listed on [fewe.dev](https://www.fewe.dev/en/technologies) 
 
 - PHP: [x] Laravel, [x] Symfony
 - JavaScript / TypeScript: [ ] Next.js, [ ] React, [ ] Vue.js, [ ] Angular, [ ] Angular SSR, [ ] Nuxt, [ ] Express, [ ] NestJS
-- Python: [ ] Django, [ ] FastAPI, [ ] Flask
+- Python: [x] Django, [ ] FastAPI, [ ] Flask
 - Java, Kotlin: [ ] Spring Boot
 - .NET: [ ] ASP.NET Core, [ ] ASP.NET Core MVC, [ ] Razor Pages, [ ] Blazor, [ ] Minimal APIs
 - Ruby: [ ] Ruby on Rails
