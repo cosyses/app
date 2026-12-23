@@ -50,8 +50,13 @@ if [[ -z "${httpPort}" ]]; then
   httpPort=1080
 fi
 
-cosyses \
-  --applicationName Ruby
+# The Ruby of the distribution's packages. Ubuntu also has a newer one, which would be built from source
+rubyOptions=(--applicationName Ruby)
+case "${distribution} ${release}" in
+  "Ubuntu 24.04") rubyOptions+=(--applicationVersion 3.2) ;;
+  "Ubuntu 26.04") rubyOptions+=(--applicationVersion 3.3) ;;
+esac
+cosyses "${rubyOptions[@]}"
 
 install-package openssl
 install-package libssl-dev
