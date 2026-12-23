@@ -50,8 +50,10 @@ if [[ -z "${httpPort}" ]]; then
   httpPort=1080
 fi
 
+# MailCatcher 0.6 needs Ruby 3.1 or older
 cosyses \
-  --applicationName Ruby
+  --applicationName Ruby \
+  --applicationVersion 3.0
 
 install-package openssl
 install-package libssl-dev
