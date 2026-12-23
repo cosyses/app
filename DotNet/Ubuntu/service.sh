@@ -58,11 +58,6 @@ if [[ -z "${name}" ]]; then
   exit 1
 fi
 
-if [[ ! "${name}" =~ ^[a-zA-Z0-9_-]+$ ]]; then
-  >&2 echo "Invalid service name: ${name}, use letters, digits, - and _"
-  exit 1
-fi
-
 if [[ -z "${path}" ]]; then
   >&2 echo "No path specified!"
   usage
@@ -90,11 +85,6 @@ if ! id "${user}" >/dev/null 2>&1; then
   exit 1
 fi
 
-if [[ -n "${environmentFile}" ]] && [[ ! -f "${environmentFile}" ]]; then
-  >&2 echo "Environment file not found: ${environmentFile}"
-  exit 1
-fi
-
 if [[ -z "${restore}" ]]; then
   restore="no"
 fi
@@ -108,38 +98,9 @@ if ! command -v dotnet >/dev/null; then
   exit 1
 fi
 
-userHome=$(getent passwd "${user}" | cut -d: -f6)
-if [[ -z "${userHome}" ]] || [[ ! -d "${userHome}" ]] || [[ $(stat -c '%U' "${userHome}") != "${user}" ]]; then
-  # NuGet, the first run of the SDK and dotnet watch need a writable home
-  userHome="/var/lib/dotnet-home/${user}"
-  echo "Using home: ${userHome}"
-  mkdir -p "${userHome}"
-  chown "${user}": "${userHome}"
-fi
-
-startScript="/usr/local/bin/${name}-start"
-echo "Creating start script at: ${startScript}"
-cat <<EOF > "${startScript}"
-#!/usr/bin/env bash
-# Written by: cosyses DotNet service.sh
-cd $(printf '%q' "${path}") || exit 1
-export HOME=$(printf '%q' "${userHome}")
-source /etc/profile.d/dotnet.sh
-EOF
-if [[ -n "${environmentFile}" ]]; then
-  cat <<EOF >> "${startScript}"
-set -a
-source $(printf '%q' "${environmentFile}")
-set +a
-EOF
-fi
-cat <<EOF >> "${startScript}"
-if [[ "\$(id -u)" == "0" ]] && [[ $(printf '%q' "${user}") != "root" ]]; then
-  exec runuser -u $(printf '%q' "${user}") -- bash -c $(printf '%q' "${command}")
-fi
-exec bash -c $(printf '%q' "${command}")
-EOF
-chmod 0755 "${startScript}"
+# NuGet, the first run of the SDK and dotnet watch need a writable home
+userHomeBase="/var/lib/dotnet-home"
+source "${cosysesPath}/Cosyses/user-home.sh"
 
 if [[ "${restore}" == "yes" ]]; then
   echo "Restoring packages in: ${path}"
@@ -148,61 +109,15 @@ if [[ "${restore}" == "yes" ]]; then
   runuser -u "${user}" -- env HOME="${userHome}" flock "${path}" bash -c "source /etc/profile.d/dotnet.sh && cd $(printf '%q' "${path}") && ${restoreCommand}"
 fi
 
-if [[ -f /.dockerenv ]]; then
-  pidFile="/var/run/${name}.pid"
-
-  mkdir -p /usr/local/lib/start /usr/local/lib/stop
-
-  echo "Creating start script at: /usr/local/lib/start/50-${name}.sh"
-  cat <<EOF > "/usr/local/lib/start/50-${name}.sh"
-#!/usr/bin/env bash
-echo "Starting ${name}"
-touch /usr/local/lib/start/container.out
-setsid nohup ${startScript} >> /usr/local/lib/start/container.out 2>&1 < /dev/null &
-echo "\$!" > ${pidFile}
-EOF
-  chmod +x "/usr/local/lib/start/50-${name}.sh"
-
-  echo "Creating stop script at: /usr/local/lib/stop/50-${name}.sh"
-  cat <<EOF > "/usr/local/lib/stop/50-${name}.sh"
-#!/usr/bin/env bash
-echo "Stopping ${name}"
-if [[ -f ${pidFile} ]]; then
-  pid=\$(cat ${pidFile})
-  kill -15 -- "-\${pid}" 2>/dev/null || true
-  for i in {1..30}; do
-    kill -0 -- "-\${pid}" 2>/dev/null || break
-    sleep 1
-  done
-  kill -9 -- "-\${pid}" 2>/dev/null || true
-  rm -f ${pidFile}
+serviceArguments=( --name "${name}" --path "${path}" --command "${command}" --user "${user}" --home "${userHome}" --start "${start}" )
+if [[ -n "${environmentFile}" ]]; then
+  serviceArguments+=( --environmentFile "${environmentFile}" )
 fi
-EOF
-  chmod +x "/usr/local/lib/stop/50-${name}.sh"
 
-  if [[ "${start}" == "yes" ]]; then
-    "/usr/local/lib/stop/50-${name}.sh"
-    "/usr/local/lib/start/50-${name}.sh"
-  fi
-else
-  echo "Creating systemd service at: /etc/systemd/system/${name}.service"
-  cat <<EOF > "/etc/systemd/system/${name}.service"
-[Unit]
-Description=${name} (.NET)
-After=network.target
-
-[Service]
-Type=simple
-ExecStart=${startScript}
-Restart=on-failure
-
-[Install]
-WantedBy=multi-user.target
-EOF
-  systemctl daemon-reload
-  systemctl enable "${name}"
-
-  if [[ "${start}" == "yes" ]]; then
-    systemctl restart "${name}"
-  fi
-fi
+cosyses \
+  --applicationName Cosyses \
+  --applicationScript service.sh \
+  --profileFile /etc/profile.d/dotnet.sh \
+  --description "${name} (.NET)" \
+  --writtenBy "cosyses DotNet service.sh" \
+  "${serviceArguments[@]}"
