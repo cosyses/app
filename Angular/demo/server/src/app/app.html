@@ -1,0 +1,23 @@
+<h1>Angular SSR demo</h1>
+<dl>
+  <dt>Angular</dt>
+  <dd>{{ version }}</dd>
+  <dt>Database</dt>
+  <dd>{{ page.database }}</dd>
+</dl>
+<h2>Notes</h2>
+<form action="/notes" method="post">
+  <label for="text">Note</label>
+  <input id="text" name="text" type="text" maxlength="200" required />
+  <button>Add</button>
+</form>
+<ul>
+  @for (note of page.notes; track note.id) {
+    <li>
+      {{ note.text }}
+      <time [attr.datetime]="note.created">{{ note.created.slice(0, 16).replace('T', ' ') }}</time>
+    </li>
+  } @empty {
+    <li>No notes yet.</li>
+  }
+</ul>
