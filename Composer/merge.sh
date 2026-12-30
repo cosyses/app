@@ -206,7 +206,7 @@ if [[ -f "${moduleAuthFile}" ]]; then
   for authHost in "${authHostList[@]}"; do
     echo "Adding authentication: ${authHost}"
   done
-  updateJsonFile "${projectAuthFile}" --slurpfile module "${moduleAuthFile}" '. * $module[0]'
+  updateJsonFile "${projectAuthFile}" --slurpfile source "${moduleAuthFile}" '. * $source[0]'
 else
   echo "No authentication to add"
 fi
@@ -216,7 +216,7 @@ if [[ "${#replaceList[@]}" -gt 0 ]]; then
   for replace in "${replaceList[@]}"; do
     echo "Adding replacement of package: ${replace}"
   done
-  updateJsonFile "${projectComposerFile}" --slurpfile module "${moduleComposerFile}" '.replace = ((.replace // {}) + $module[0].replace)'
+  updateJsonFile "${projectComposerFile}" --slurpfile source "${moduleComposerFile}" '.replace = ((.replace // {}) + $source[0].replace)'
 else
   echo "No package replacements to add"
 fi
@@ -324,7 +324,7 @@ if [[ "${#patchList[@]}" -gt 0 ]]; then
   for patch in "${patchList[@]}"; do
     echo "Adding patch: ${patch}"
   done
-  updateJsonFile "${projectComposerFile}" --slurpfile module "${moduleComposerFile}" '.extra.patches = ((.extra.patches // {}) * $module[0].extra.patches)'
+  updateJsonFile "${projectComposerFile}" --slurpfile source "${moduleComposerFile}" '.extra.patches = ((.extra.patches // {}) * $source[0].extra.patches)'
   composerInstall=1
 else
   echo "No patches to add"
@@ -336,9 +336,9 @@ for scriptEvent in post-install-cmd post-update-cmd; do
     for scriptCommand in "${scriptCommandList[@]}"; do
       echo "Adding ${scriptEvent} script: ${scriptCommand}"
     done
-    updateJsonFile "${projectComposerFile}" --slurpfile module "${moduleComposerFile}" --arg event "${scriptEvent}" '
+    updateJsonFile "${projectComposerFile}" --slurpfile source "${moduleComposerFile}" --arg event "${scriptEvent}" '
       def asArray: if . == null then [] elif type == "array" then . else [.] end;
-      .scripts[$event] = ((.scripts[$event] | asArray) + ($module[0].scripts[$event] | asArray) | reduce .[] as $command ([]; if index([$command]) then . else . + [$command] end))'
+      .scripts[$event] = ((.scripts[$event] | asArray) + ($source[0].scripts[$event] | asArray) | reduce .[] as $command ([]; if index([$command]) then . else . + [$command] end))'
     if [[ "${scriptEvent}" == "post-install-cmd" ]]; then
       composerInstall=1
     fi
