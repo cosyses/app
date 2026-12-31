@@ -1,0 +1,8 @@
+.demo { width: 100%; max-width: 40rem; margin: 3rem auto; padding: 0 1rem; }
+.demo dl { display: grid; grid-template-columns: max-content 1fr; gap: .25rem 1.5rem; }
+.demo dt { font-weight: 600; }
+.demo dd { margin: 0; }
+.demo form { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-bottom: 1rem; }
+.demo input { flex: 1; min-width: 12rem; }
+.demo input, .demo button { font: inherit; padding: .4rem .6rem; }
+.demo time { opacity: .7; font-size: .875rem; }
