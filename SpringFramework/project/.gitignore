@@ -1,0 +1,6 @@
+/target/
+/.server/
+/data/
+/.env
+.idea/
+*.iml
