@@ -1,0 +1,14 @@
+source "https://rubygems.org"
+
+# Escapes the values in the views
+gem "erubi"
+gem "pg"
+gem "puma"
+gem "rackup"
+gem "sequel"
+gem "sqlite3"
+
+group :development, :test do
+  gem "minitest"
+  gem "rack-test"
+end
