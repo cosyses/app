@@ -81,9 +81,6 @@ if [[ "${mode}" == "development" ]] && [[ ! -x "$(command -v watchexec)" ]]; the
   exit 1
 fi
 
-# Gradle takes the home from /etc/passwd otherwise, which www-data can not write to
-gradleHome="${GRADLE_USER_HOME:-${userHome}/.gradle}"
-
 createCommand="-"
 if [[ ! -f "${appPath}/settings.gradle.kts" ]]; then
   if [[ ! -x "$(command -v gradle)" ]]; then
@@ -120,25 +117,8 @@ fi
 
 waitForDatabase
 
-# The wrapper downloads its version of Gradle, which is not necessary if the same one is installed
-gradleCommand="./gradlew"
-wrapperVersion=$(grep -oP 'distributionUrl=.*gradle-\K[0-9.]+(?=-)' "${appPath}/gradle/wrapper/gradle-wrapper.properties" 2>/dev/null || true)
-if [[ -x "$(command -v gradle)" ]] && [[ -d "/opt/gradle/${wrapperVersion:-none}" ]]; then
-  gradleCommand="/opt/gradle/${wrapperVersion}/bin/gradle"
-fi
-# Kotlin in the process of Gradle, instead of a further one that stays behind
-gradleOptions="--console=plain -Pkotlin.compiler.execution.strategy=in-process"
-
 echo "Building project"
-# Without the quotes, because these are several options
-# shellcheck disable=SC2086
-runInApp env GRADLE_USER_HOME="${gradleHome}" "${gradleCommand}" --no-daemon ${gradleOptions} installDist
-
-startScript=$(cd "${appPath}" && find build/install -mindepth 3 -maxdepth 3 -path "*/bin/*" ! -name "*.bat" | head -n 1)
-if [[ -z "${startScript}" ]]; then
-  >&2 echo "The build wrote no start script to: ${appPath}/build/install"
-  exit 1
-fi
+buildWithGradle
 
 if [[ "${mode}" == "production" ]]; then
   serviceCommand="exec $(printf '%q' "${startScript}")"
