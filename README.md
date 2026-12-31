@@ -97,8 +97,6 @@ cosyses --applicationName Cosyses --applicationScript service.sh --name app --pa
 
 Django, FastAPI, Flask, Next.js, React, Vue.js, Angular, Nuxt, Express, NestJS, Ruby on Rails, Sinatra, Gin, Echo, Fiber, Chi, Spring Boot and ASP.NET Core have routines of their own on top of them, with the same options: `cosyses Django 6.1 --appPath /var/www/django --databaseHost localhost --databasePassword secret` creates a project (or takes over an existing one), prepares it and runs it as a service, or with the reloading development server with `--mode development`; `--demo yes` adds a small demo application.
 
-[FRAMEWORKS.md](FRAMEWORKS.md) lists the web frameworks that are planned and covered.
-
 ### Updating and removing
 
 ```
