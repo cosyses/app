@@ -192,6 +192,17 @@ requireNode()
   fi
 }
 
+# Fails if Bun is missing or older than the version
+requireBun()
+{
+  local version
+  version=$(bun --version 2>/dev/null || true)
+  if [[ -z "${version}" ]] || [[ "$(printf '%s\n' "${1}" "${version}" | sort -V | head -n 1)" != "${1}" ]]; then
+    >&2 echo "Bun ${1} or newer is needed, install it first (e.g. cosyses Bun 1.5)"
+    return 1
+  fi
+}
+
 # Fails if there is no server for the built files of a project without a server of its own
 requireSirv()
 {

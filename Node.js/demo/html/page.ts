@@ -11,6 +11,10 @@ function escape(text: string): string {
   return text.replace(/[&<>"']/g, (character) => entities[character] ?? character);
 }
 
+// Bun also has a version of Node.js, the one it is compatible with
+const bun = process.versions['bun'];
+const [runtime, runtimeVersion] = bun ? ['Bun', bun] : ['Node.js', process.versions.node];
+
 /** The start page of the demo, an application with more pages uses a template engine */
 export function renderPage({ framework, version, database, notes }: Page): string {
   const items = notes.map((note) => `<li>${escape(note.text)} <time datetime="${note.created}">${note.created.slice(0, 16).replace('T', ' ')}</time></li>`);
@@ -37,7 +41,7 @@ export function renderPage({ framework, version, database, notes }: Page): strin
   <h1>${framework} demo</h1>
   <dl>
     <dt>${framework}</dt><dd>${version}</dd>
-    <dt>Node.js</dt><dd>${process.versions.node}</dd>
+    <dt>${runtime}</dt><dd>${runtimeVersion}</dd>
     <dt>Database</dt><dd>${database}</dd>
   </dl>
   <h2>Notes</h2>

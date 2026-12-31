@@ -1,9 +1,10 @@
 #!/bin/bash -e
 
-# Creates and runs an application of a small web framework for Node.js, whose TypeScript Node.js runs without a build
+# Creates and runs an application of a small web framework for Node.js or Bun, which run its TypeScript without a build
 # step. Sourced by the version specific install.sh of a framework (e.g. Express/5.3/Ubuntu/install.sh), which sets before:
 #   serverTitle        name of the framework, e.g. Express
-#   serverNodeVersion  oldest version of Node.js it runs with
+#   serverNodeVersion  oldest version of Node.js it runs with, or for a framework that runs with Bun
+#   serverBunVersion   oldest version of Bun
 #   serverPackages     packages with their version, as arguments of npm pkg set
 #   serverPath         directory with the files for new projects (project) and the demo application (demo)
 #   frameworkName      default name of the service, the database and its user, e.g. express
@@ -15,16 +16,32 @@ if [[ -L "${scriptFileName}" ]] && [[ -x "$(command -v readlink)" ]]; then
   scriptFileName=$(readlink -f "${scriptFileName}")
 fi
 
+if [[ -n "${serverBunVersion}" ]]; then
+  serverRuntime="Bun"
+  serverRuntimeInstall="cosyses Bun 1.5"
+  serverRun="bun run"
+  serverPackageSet="bun pm pkg set"
+  # Bun takes over the versions of a package-lock.json, if there is no bun.lock
+  serverInstall="if [[ -f bun.lock ]]; then bun install --frozen-lockfile; else bun install; fi"
+else
+  serverRuntime="Node.js"
+  serverRuntimeInstall="cosyses Node.js 24.13"
+  serverRun="npm run"
+  serverPackageSet="npm pkg set"
+  # The default of create-project.sh
+  serverInstall=
+fi
+
 usage()
 {
 cat >&2 << EOF
 
 usage: ${scriptFileName} options
 
-Creates a project with ${serverTitle} (TypeScript, run by Node.js without a build step) in a directory, or takes over the
-project the directory already has. Installs its packages, writes its settings to .env and runs it as a service: npm start
-in production (after npm run build, if the project has that script), npm run dev in development. Node.js has to be
-installed (cosyses Node.js 24.13).
+Creates a project with ${serverTitle} (TypeScript, run by ${serverRuntime} without a build step) in a directory, or takes over the
+project the directory already has. Installs its packages, writes its settings to .env and runs it as a service:
+${serverRun} start in production (after ${serverRun} build, if the project has that script), ${serverRun} dev in development.
+${serverRuntime} has to be installed (${serverRuntimeInstall}).
 
 The variables in .env are exported to the application (the file is read by bash): PORT and with a database host
 DATABASE_URL (postgresql://user:password@host:port/name).
@@ -57,8 +74,8 @@ if [[ -z "${cosysesPath}" ]]; then
   exit 1
 fi
 
-if [[ -z "${serverTitle}" ]] || [[ -z "${serverNodeVersion}" ]] || [[ -z "${serverPackages}" ]] || [[ -z "${serverPath}" ]] || [[ -z "${frameworkName}" ]]; then
-  >&2 echo "No title, Node.js version, packages, path and name specified!"
+if [[ -z "${serverTitle}" ]] || [[ -z "${serverNodeVersion}${serverBunVersion}" ]] || [[ -z "${serverPackages}" ]] || [[ -z "${serverPath}" ]] || [[ -z "${frameworkName}" ]]; then
+  >&2 echo "No title, version of Node.js or Bun, packages, path and name specified!"
   echo ""
   exit 1
 fi
@@ -81,7 +98,11 @@ source "${cosysesPath}/prepare-parameters.sh"
 frameworkPort="3000"
 source "${cosysesPath}/Cosyses/framework.sh"
 
-requireNode "${serverNodeVersion}"
+if [[ -n "${serverBunVersion}" ]]; then
+  requireBun "${serverBunVersion}"
+else
+  requireNode "${serverNodeVersion}"
+fi
 
 createCommand="cp -r $(printf '%q' "${cosysesPath}/Node.js/server/project") project"
 createCommand+=" && cp -r $(printf '%q' "${serverPath}/project")/. project/"
@@ -89,7 +110,7 @@ if [[ "${demo}" == "yes" ]]; then
   createCommand+=" && cp $(printf '%q' "${cosysesPath}/Node.js/demo/server")/*.ts $(printf '%q' "${cosysesPath}/Node.js/demo/html")/*.ts project/src/"
   createCommand+=" && cp -r $(printf '%q' "${serverPath}/demo")/. project/"
 fi
-createCommand+=" && cd project && npm pkg set name=${frameworkName}-app ${serverPackages}"
+createCommand+=" && cd project && ${serverPackageSet} name=${frameworkName}-app ${serverPackages}"
 if [[ "${demo}" == "yes" ]]; then
   createCommand+=" 'dependencies.pg=^8.23.0' 'devDependencies[@types/pg]=^8.23.0' ${serverDemoPackages}"
 fi
@@ -100,6 +121,7 @@ cosyses \
   --appPath "${appPath}" \
   --projectFile package.json \
   --createCommand "${createCommand}" \
+  --installCommand "${serverInstall}" \
   --user "${user}"
 
 createEnvFile
@@ -111,10 +133,14 @@ fi
 waitForDatabase
 
 if [[ "${mode}" == "production" ]]; then
-  runInApp npm run --if-present build
-  serviceCommand="export NODE_ENV=production; exec npm start"
+  if [[ -n "${serverBunVersion}" ]]; then
+    runInApp bun run --if-present build
+  else
+    runInApp npm run --if-present build
+  fi
+  serviceCommand="export NODE_ENV=production; exec ${serverRun} start"
 else
-  serviceCommand="exec npm run dev"
+  serviceCommand="exec ${serverRun} dev"
 fi
 
 createService "${serviceCommand}" \
