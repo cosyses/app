@@ -2,20 +2,12 @@ package main
 
 import (
 	"context"
-	"embed"
-	"html/template"
 	"log"
 	"net/http"
 	"os"
-	"runtime"
-	"strings"
-	"unicode/utf8"
 
 	"github.com/gin-gonic/gin"
 )
-
-//go:embed templates
-var templates embed.FS
 
 func newHandler(notes Notes) http.Handler {
 	router := gin.Default()
@@ -23,26 +15,21 @@ func newHandler(notes Notes) http.Handler {
 	if err := router.SetTrustedProxies(nil); err != nil {
 		log.Fatal(err)
 	}
-	router.SetHTMLTemplate(template.Must(template.ParseFS(templates, "templates/*.html")))
+	router.SetHTMLTemplate(templates)
 
 	router.GET("/", func(c *gin.Context) {
-		list, err := notes.List(c.Request.Context())
+		page, err := newPage(c.Request.Context(), notes, "Gin", gin.Version)
 		if err != nil {
 			c.AbortWithError(http.StatusInternalServerError, err)
 			return
 		}
-		c.HTML(http.StatusOK, "index.html", gin.H{
-			"gin":      strings.TrimPrefix(gin.Version, "v"),
-			"go":       strings.TrimPrefix(runtime.Version(), "go"),
-			"database": notes.Name(),
-			"notes":    list,
-		})
+		c.HTML(http.StatusOK, "index.html", page)
 	})
 
 	router.POST("/notes", func(c *gin.Context) {
-		text := strings.TrimSpace(c.PostForm("text"))
-		if text == "" || utf8.RuneCountInString(text) > 200 {
-			c.String(http.StatusUnprocessableEntity, "A note has 1 to 200 characters.")
+		text, valid := noteText(c.PostForm("text"))
+		if !valid {
+			c.String(http.StatusUnprocessableEntity, invalidNote)
 			return
 		}
 		if err := notes.Add(c.Request.Context(), text); err != nil {

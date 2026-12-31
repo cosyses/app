@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Gin demo</title>
+  <title>{{ .Framework }} demo</title>
   <style>
     :root { color-scheme: light dark; }
     body { font: 1rem/1.5 system-ui, sans-serif; max-width: 40rem; margin: 3rem auto; padding: 0 1rem; }
@@ -17,11 +17,11 @@
   </style>
 </head>
 <body>
-  <h1>Gin demo</h1>
+  <h1>{{ .Framework }} demo</h1>
   <dl>
-    <dt>Gin</dt><dd>{{ .gin }}</dd>
-    <dt>Go</dt><dd>{{ .go }}</dd>
-    <dt>Database</dt><dd>{{ .database }}</dd>
+    <dt>{{ .Framework }}</dt><dd>{{ .Version }}</dd>
+    <dt>Go</dt><dd>{{ .Go }}</dd>
+    <dt>Database</dt><dd>{{ .Database }}</dd>
   </dl>
   <h2>Notes</h2>
   <form action="/notes" method="post">
@@ -30,7 +30,7 @@
     <button>Add</button>
   </form>
   <ul>
-    {{ range .notes }}
+    {{ range .Notes }}
       <li>{{ .Text }} <time datetime="{{ .Created.Format "2006-01-02T15:04:05Z07:00" }}">{{ .Created.Format "2 Jan 2006, 15:04" }}</time></li>
     {{ else }}
       <li>No notes yet.</li>
