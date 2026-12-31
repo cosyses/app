@@ -1,0 +1,22 @@
+#!/bin/bash -e
+
+# Used by the sourced script
+# shellcheck disable=SC2034
+{
+siteTitle="VitePress"
+siteNodeVersion="20.0"
+# VitePress only creates projects in a dialog
+siteCreateCommand="cp -r $(printf '%q' "${cosysesPath}/VitePress/project") project"
+sitePackages="'devDependencies.vitepress=~1.6.4'"
+siteDemoPath="${cosysesPath}/VitePress/demo"
+siteDemoScriptPath="."
+siteCommand="node_modules/.bin/vitepress"
+siteDevelopmentCommand="dev"
+siteDevelopmentOptions="--strictPort"
+siteBuildPath=".vitepress/dist"
+siteHostNote="(the development server of a new project only answers these names)"
+frameworkName="vitepress"
+frameworkPort="5173"
+}
+
+source "${cosysesPath}/Node.js/site-base.sh"
