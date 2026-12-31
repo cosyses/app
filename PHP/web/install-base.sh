@@ -15,6 +15,8 @@
 #   developmentCommand     prints the command of the development server
 # and, if needed:
 #   prepareProject         prepares the installed project, e.g. migrates the database
+#   installVariables       prints variables for the installation of the packages, e.g. APP_ENV=prod
+#   phpEnvFile (variable)  name of the file for the settings, default: .env
 # The files in demo/ in the directory of the framework are added to a new project with the demo application.
 
 scriptFileName="${BASH_SOURCE[0]}"
@@ -29,11 +31,11 @@ cat >&2 << EOF
 usage: ${scriptFileName} options
 
 Creates a project with the PHP framework ${phpFramework} in a directory, or takes over the project the directory already
-has. Installs its packages, writes its settings to .env and runs it as a service. PHP and Composer have to be installed
+has. Installs its packages, writes its settings to ${phpEnvFile:-.env} and runs it as a service. PHP and Composer have to be installed
 (cosyses PHP 8.5, cosyses Composer 2.10), the production mode also needs Nginx (cosyses Nginx 1.30). PHP-FPM and PHP
 extensions are installed if they are missing.
 
-The variables in .env are exported to the application (the file is read by bash): ${phpVariables}.
+The variables in ${phpEnvFile:-.env} are exported to the application (the file is read by bash): ${phpVariables}.
 
 OPTIONS:
   --help              Show this message
@@ -89,6 +91,7 @@ source "${cosysesPath}/prepare-parameters.sh"
 
 frameworkPort="8080"
 source "${cosysesPath}/Cosyses/framework.sh"
+envFile="${appPath}/${phpEnvFile:-.env}"
 
 if [[ -z "${fpmPort}" ]]; then
   fpmPort="9001"
@@ -120,7 +123,9 @@ fi
 
 if [[ -n "${databaseHost}" ]]; then
   phpExtensions+=",pgsql"
-elif [[ "${demo}" == "yes" ]]; then
+fi
+if [[ "${demo}" == "yes" ]]; then
+  # Its tests always use SQLite
   phpExtensions+=",sqlite3"
 fi
 cosyses \
@@ -137,6 +142,9 @@ fi
 composerInstall="composer install --no-interaction"
 if [[ "${mode}" == "production" ]]; then
   composerInstall+=" --no-dev --optimize-autoloader"
+fi
+if [[ "$(type -t installVariables)" == "function" ]]; then
+  composerInstall="env $(installVariables) ${composerInstall}"
 fi
 
 cosyses \
