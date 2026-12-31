@@ -95,14 +95,23 @@ source "${cosysesPath}/Cosyses/user-home.sh"
 
 envFile="${appPath}/.env"
 
-# A development server watches and writes files of the project (e.g. in node_modules), which breaks an installation next
-# to it. createService starts it again. A service in production mode runs until its replacement is ready
-if [[ "${start}" == "yes" ]] && grep -qs "COSYSES_MODE=development" "/usr/local/bin/${serviceName}-start"; then
+# Stops the service, if an earlier installation created it
+stopService()
+{
+  if [[ ! -f "/usr/local/bin/${serviceName}-start" ]]; then
+    return 0
+  fi
   if [[ -x "/usr/local/lib/stop/50-${serviceName}.sh" ]]; then
     "/usr/local/lib/stop/50-${serviceName}.sh"
   elif [[ ! -f /.dockerenv ]]; then
     systemctl stop "${serviceName}"
   fi
+}
+
+# A development server watches and writes files of the project (e.g. in node_modules), which breaks an installation next
+# to it. createService starts it again. A service in production mode runs until its replacement is ready
+if [[ "${start}" == "yes" ]] && grep -qs "COSYSES_MODE=development" "/usr/local/bin/${serviceName}-start"; then
+  stopService
 fi
 
 # Creates the env file, readable only for the project user and its group

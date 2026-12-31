@@ -13,8 +13,8 @@ usage: ${scriptFileName} options
 
 Creates a Jakarta EE project for WildFly (Java, Maven) in a directory, or takes over the Maven project the directory
 already has, which needs the Maven wrapper (mvnw) and the plugin wildfly-maven-plugin with the goal package. The plugin
-builds a server with the parts the project needs in target/server. Writes the settings to .env, builds the project and
-runs it as a service. Java has to be installed (cosyses Java 25), for a new project also Maven (cosyses Maven 3.9).
+builds a server with the parts the project needs in target/server, which is moved to .server in production. Writes the
+settings to .env, builds the project and runs it as a service. Java has to be installed (cosyses Java 25), for a new project also Maven (cosyses Maven 3.9).
 
 The variables in .env are exported to the server (the file is read by bash). A new project uses them in
 src/main/scripts/server.cli: DATABASE_DRIVER, DATABASE_JDBC_URL, DATABASE_USER and DATABASE_PASSWORD.
@@ -147,7 +147,8 @@ serverArguments=(
 )
 
 if [[ "${mode}" == "production" ]]; then
-  serviceCommand="exec target/server/bin/standalone.sh $(printf '%q ' "${serverArguments[@]}")"
+  replaceServer target/server
+  serviceCommand="exec .server/bin/standalone.sh $(printf '%q ' "${serverArguments[@]}")"
 else
   # wildfly:dev deploys a directory with the name of the war file instead
   runInApp find target target/server/standalone/deployments -maxdepth 1 -type f -name "*.war" -delete

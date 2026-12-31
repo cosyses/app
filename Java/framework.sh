@@ -35,6 +35,15 @@ createPropertiesFile()
   createEnvFile
 }
 
+# Moves a server that the build wrote to a directory in target to .server, where the service runs it. The next build
+# empties target, but the running server keeps its files until its replacement is ready
+replaceServer()
+{
+  stopService
+  runInApp rm -rf .server
+  runInApp mv "${1}" .server
+}
+
 # Runs the Maven wrapper of the project. Java takes the home from /etc/passwd, which www-data can not write to
 runMaven()
 {
