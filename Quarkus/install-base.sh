@@ -11,7 +11,7 @@ cat >&2 << EOF
 
 usage: ${scriptFileName} options
 
-Creates a Quarkus project (Java, Maven, with Quarkus REST, Qute, Hibernate Validator, Hibernate ORM with Panache,
+Creates a Quarkus project (Java or Kotlin, Maven, with Quarkus REST, Qute, Hibernate Validator, Hibernate ORM with Panache,
 PostgreSQL and H2) from code.quarkus.io in a directory, or takes over the Maven project the directory already has.
 Writes its settings to config/application.properties, which Quarkus reads on its own, builds it and runs it as a
 service. Java has to be installed (cosyses Java 25), Maven comes with the wrapper of the project (mvnw).
@@ -30,6 +30,7 @@ OPTIONS:
   --databaseName      Database name, default: quarkus
   --databaseUser      Database user, default: quarkus
   --databasePassword  Database password
+  --language          Language of a new project: java or kotlin, default: java
   --demo              Create a new project with a demo start page and a form (yes/no), default: no
   --serviceName       Name of the service, default: quarkus, "-" for no service
   --start             Start (or restart) the service now (yes/no), default: yes
@@ -61,6 +62,7 @@ databasePort=
 databaseName=
 databaseUser=
 databasePassword=
+language=
 demo=
 serviceName=
 start=
@@ -73,6 +75,14 @@ source "${cosysesPath}/Java/framework.sh"
 
 requireJava "${quarkusJavaVersions%% *}"
 
+if [[ -z "${language}" ]]; then
+  language="java"
+fi
+if [[ "${language}" != "java" ]] && [[ "${language}" != "kotlin" ]]; then
+  >&2 echo "Invalid value for language: ${language}, use java or kotlin"
+  exit 1
+fi
+
 # The generator only knows some versions of Java, a new project gets the newest of them that is installed
 for supportedVersion in ${quarkusJavaVersions}; do
   if [[ "${supportedVersion}" -le "${javaVersion}" ]]; then
@@ -81,7 +91,11 @@ for supportedVersion in ${quarkusJavaVersions}; do
 done
 
 starterUrl="https://code.quarkus.io/d?S=${quarkusVersion}&g=app&a=app&b=MAVEN&j=${projectJavaVersion}&nc=true"
-for extension in rest-qute rest-jackson hibernate-validator hibernate-orm-panache jdbc-postgresql jdbc-h2; do
+languageExtensions=( hibernate-orm-panache )
+if [[ "${language}" == "kotlin" ]]; then
+  languageExtensions=( kotlin hibernate-orm-panache-kotlin )
+fi
+for extension in rest-qute rest-jackson hibernate-validator "${languageExtensions[@]}" jdbc-postgresql jdbc-h2; do
   starterUrl+="&e=${extension}"
 done
 # jar unpacks the archive, but not the right to execute mvnw
@@ -89,7 +103,11 @@ createCommand="curl -sSf -o project.zip $(printf '%q' "${starterUrl}") && jar xf
 createCommand+=" && chmod +x project/mvnw"
 createCommand+=" && cp -r $(printf '%q' "${cosysesPath}/Quarkus/project")/. project/"
 createCommand+=" && printf '\n/config/application.properties\n/data/\n' >> project/.gitignore"
-if [[ "${demo}" == "yes" ]]; then
+if [[ "${demo}" == "yes" ]] && [[ "${language}" == "kotlin" ]]; then
+  # With the page and the settings of the demo in Java
+  createCommand+=" && cp -r $(printf '%q' "${cosysesPath}/Quarkus/demo/src/main/resources")/. project/src/main/resources/"
+  createCommand+=" && cp -r $(printf '%q' "${cosysesPath}/Quarkus/demo-kotlin")/. project/"
+elif [[ "${demo}" == "yes" ]]; then
   createCommand+=" && cp -r $(printf '%q' "${cosysesPath}/Quarkus/demo")/. project/"
 fi
 
