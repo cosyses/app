@@ -14,6 +14,9 @@
 #   ssrDevelopmentCommand  command of the development server
 #   frameworkName          default name of the service, the database and its user, e.g. sveltekit
 #   frameworkPort          default HTTP port
+# and optionally:
+#   ssrProjectPath         directory with files for every new project, e.g. its configuration
+#   ssrDemoRemove          files of a new project the demo replaces, separated by spaces
 
 scriptFileName="${BASH_SOURCE[0]}"
 if [[ -L "${scriptFileName}" ]] && [[ -x "$(command -v readlink)" ]]; then
@@ -104,7 +107,13 @@ requireNode "${ssrNodeVersion}"
 
 createCommand="${ssrCreateCommand}"
 createCommand+=" && printf '\n.env\napp.db\n' >> project/.gitignore"
+if [[ -n "${ssrProjectPath}" ]]; then
+  createCommand+=" && cp -r $(printf '%q' "${ssrProjectPath}")/. project/"
+fi
 if [[ "${demo}" == "yes" ]]; then
+  if [[ -n "${ssrDemoRemove}" ]]; then
+    createCommand+=" && (cd project && rm -r ${ssrDemoRemove})"
+  fi
   createCommand+=" && mkdir -p project/${ssrDemoServerPath}"
   createCommand+=" && cp $(printf '%q' "${cosysesPath}/Node.js/demo/server/notes.ts") project/${ssrDemoServerPath}/"
   createCommand+=" && cp -r $(printf '%q' "${ssrDemoPath}")/. project/"
@@ -137,7 +146,8 @@ waitForDatabase
 
 if [[ "${mode}" == "production" ]]; then
   echo "Building project"
-  runInApp npm run build
+  # With the variables, because the configuration of some frameworks reads ORIGIN
+  runWithEnv "npm run build"
   if [[ ! -f "${appPath}/${ssrServerFile}" ]]; then
     >&2 echo "The build did not write a server for Node.js: ${ssrServerFile}"
     exit 1

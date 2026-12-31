@@ -1,0 +1,50 @@
+---
+import { addNote, databaseName, latestNotes } from '../server/notes';
+import '../style.css';
+
+let error: string | undefined;
+// Astro refuses forms that were sent by another site
+if (Astro.request.method === 'POST') {
+	const data = await Astro.request.formData();
+	if (await addNote(data.get('text'))) {
+		return Astro.redirect('/', 303);
+	}
+	Astro.response.status = 422;
+	error = 'A note has 1 to 200 characters';
+}
+const notes = await latestNotes();
+---
+
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>Astro demo</title>
+	</head>
+	<body>
+		<h1>Astro demo</h1>
+		<dl>
+			<dt>Astro</dt><dd>{Astro.generator.replace('Astro v', '')}</dd>
+			<dt>Node.js</dt><dd>{process.versions.node}</dd>
+			<dt>Database</dt><dd>{databaseName()}</dd>
+		</dl>
+		<h2>Notes</h2>
+		<form method="post">
+			<label for="text">Note</label>
+			<input id="text" name="text" type="text" maxlength="200" required />
+			<button>Add</button>
+		</form>
+		{error && <p role="alert">{error}</p>}
+		<ul>
+			{
+				notes.map((note) => (
+					<li>
+						{note.text} <time datetime={note.created}>{note.created.slice(0, 16).replace('T', ' ')}</time>
+					</li>
+				))
+			}
+			{notes.length === 0 && <li>No notes yet.</li>}
+		</ul>
+	</body>
+</html>
