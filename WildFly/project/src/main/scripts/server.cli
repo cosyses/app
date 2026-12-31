@@ -1,0 +1,3 @@
+# Changes the configuration of the server when it is built. The server replaces ${env.NAME:default} when it starts
+/subsystem=datasources/data-source=app:add(jndi-name=java:jboss/datasources/app, driver-name="${env.DATABASE_DRIVER:h2}", connection-url="${env.DATABASE_JDBC_URL:jdbc:h2:file:./data/app}", user-name="${env.DATABASE_USER:sa}", password="${env.DATABASE_PASSWORD:sa}")
+/subsystem=ee/service=default-bindings:write-attribute(name=datasource, value=java:jboss/datasources/app)
