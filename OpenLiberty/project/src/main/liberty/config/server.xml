@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<server description="app">
+  <featureManager>
+    <feature>webProfile-11.0</feature>
+  </featureManager>
+
+  <!-- Environment variables replace these values -->
+  <variable name="HTTP_PORT" defaultValue="8080"/>
+  <variable name="DATABASE_DRIVER" defaultValue="org.h2.Driver"/>
+  <variable name="DATABASE_JDBC_URL" defaultValue="jdbc:h2:file:./data/app"/>
+  <variable name="DATABASE_USER" defaultValue="sa"/>
+  <variable name="DATABASE_PASSWORD" defaultValue="sa"/>
+
+  <httpEndpoint id="defaultHttpEndpoint" host="*" httpPort="${HTTP_PORT}" httpsPort="-1"/>
+
+  <library id="jdbc">
+    <fileset dir="${shared.resource.dir}/jdbc" includes="*.jar"/>
+  </library>
+  <!-- The default data source of the application -->
+  <dataSource id="DefaultDataSource" type="java.sql.Driver">
+    <jdbcDriver libraryRef="jdbc" java.sql.Driver="${DATABASE_DRIVER}"/>
+    <properties URL="${DATABASE_JDBC_URL}" user="${DATABASE_USER}" password="${DATABASE_PASSWORD}"/>
+  </dataSource>
+
+  <webApplication location="app.war" contextRoot="/"/>
+</server>
