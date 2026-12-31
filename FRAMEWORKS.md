@@ -30,7 +30,7 @@ The 101 technologies listed on [fewe.dev](https://www.fewe.dev/en/technologies) 
 - Kotlin: [ ] Ktor, [ ] Micronaut / Quarkus with Kotlin
 - JavaScript / TypeScript: [ ] Svelte, [ ] SvelteKit, [ ] Astro, [ ] Fastify, [ ] Hono, [ ] React Router / Remix, [ ] VitePress / Docusaurus
 - Python: [ ] Streamlit, [ ] Gradio, [ ] Dash
-- Go: [ ] Echo, [ ] Fiber, [ ] Chi
+- Go: [x] Echo, [x] Fiber, [x] Chi
 - Ruby: [ ] Sinatra
 - Rust: [ ] Axum, [ ] Actix Web
 - Elixir: [ ] Phoenix, [ ] Phoenix LiveView
