@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<persistence xmlns="https://jakarta.ee/xml/ns/persistence" version="3.2">
+  <persistence-unit name="app" transaction-type="JTA">
+    <!-- From src/main/webapp/WEB-INF/web.xml -->
+    <jta-data-source>java:global/jdbc/app</jta-data-source>
+  </persistence-unit>
+</persistence>

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<web-app xmlns="https://jakarta.ee/xml/ns/jakartaee" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="https://jakarta.ee/xml/ns/jakartaee https://jakarta.ee/xml/ns/jakartaee/web-app_6_1.xsd"
+         version="6.1">
+  <!-- Payara replaces ${ENV=NAME} with the environment variable -->
+  <data-source>
+    <name>java:global/jdbc/app</name>
+    <class-name>${ENV=DATABASE_CLASS}</class-name>
+    <user>${ENV=DATABASE_USER}</user>
+    <password>${ENV=DATABASE_PASSWORD}</password>
+    <!-- The element url does not accept a variable -->
+    <property>
+      <name>url</name>
+      <value>${ENV=DATABASE_JDBC_URL}</value>
+    </property>
+  </data-source>
+
+  <!-- Forms are read as ISO-8859-1 otherwise -->
+  <request-character-encoding>UTF-8</request-character-encoding>
+  <response-character-encoding>UTF-8</response-character-encoding>
+</web-app>
