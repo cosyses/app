@@ -1,0 +1,22 @@
+<h1>Angular demo</h1>
+<dl>
+  <dt>Angular</dt>
+  <dd>{{ version }}</dd>
+  <dt>Mode</dt>
+  <dd>{{ mode }}</dd>
+</dl>
+<h2>Notes</h2>
+<form (submit)="add($event, text)">
+  <label for="text">Note</label>
+  <input #text id="text" name="text" type="text" maxlength="200" required />
+  <button>Add</button>
+</form>
+<ul>
+  @for (note of notes(); track note.id) {
+    <li>
+      {{ note.text }} <time [attr.datetime]="note.created">{{ note.created | date: 'medium' }}</time>
+    </li>
+  } @empty {
+    <li>No notes yet.</li>
+  }
+</ul>

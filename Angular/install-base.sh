@@ -83,15 +83,30 @@ requireNode "${angularNodeVersion}"
 
 export NG_CLI_ANALYTICS=false
 
-demoPath="${cosysesPath}/Angular/demo/browser"
+# Angular 19 has other file names, and its generator asks for the newest 19 instead of this version
+angularMajor="${angularVersion%%.*}"
+demoPath="${cosysesPath}/Angular/demo"
+if [[ "${angularMajor}" -lt 20 ]]; then
+  demoPath+="-19"
+fi
 createCommand="npx --yes '@angular/cli@~${angularVersion}.0' new app --directory project --style css --skip-git --skip-install --defaults"
 if [[ "${ssr}" == "yes" ]]; then
   createCommand+=" --ssr"
-  demoPath="${cosysesPath}/Angular/demo/server"
+  if [[ "${angularMajor}" -lt 20 ]]; then
+    createCommand+=" --server-routing"
+  fi
+  demoPath+="/server"
 else
+  demoPath+="/browser"
   createCommand+=" --no-ssr"
 fi
 createCommand+=" && printf '\n.env\napp.db\n' >> project/.gitignore"
+if [[ -n "${angularPackages}" ]]; then
+  if [[ "${ssr}" == "yes" ]]; then
+    angularPackages+=" ${angularServerPackages}"
+  fi
+  createCommand+=" && (cd project && npm pkg set ${angularPackages})"
+fi
 if [[ "${demo}" == "yes" ]]; then
   createCommand+=" && cp $(printf '%q' "${cosysesPath}/Node.js/demo/browser/style.css") project/src/styles.css"
   if [[ "${ssr}" == "yes" ]]; then
@@ -119,6 +134,10 @@ cosyses \
 createEnvFile
 setEnvValue PORT "${port}"
 setEnvValue NG_ALLOWED_HOSTS "${hostName}"
+if [[ "${angularMajor}" -lt 20 ]]; then
+  # Its development server has no option for the names, but the Vite it uses reads this variable
+  setEnvValue __VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS "${hostName}"
+fi
 if [[ -n "${databaseHost}" ]]; then
   setEnvValue DATABASE_URL "$(databaseUrl)"
   waitForDatabase
@@ -141,10 +160,12 @@ if [[ "${mode}" == "production" ]]; then
   fi
 else
   serviceCommand="exec node_modules/.bin/ng serve --host 0.0.0.0 --port ${port}"
-  IFS=',' read -r -a hostNames <<< "${hostName}"
-  for allowedHost in "${hostNames[@]}"; do
-    serviceCommand+=" --allowed-hosts $(printf '%q' "${allowedHost}")"
-  done
+  if [[ "${angularMajor}" -ge 20 ]]; then
+    IFS=',' read -r -a hostNames <<< "${hostName}"
+    for allowedHost in "${hostNames[@]}"; do
+      serviceCommand+=" --allowed-hosts $(printf '%q' "${allowedHost}")"
+    done
+  fi
 fi
 
 createService "export NG_CLI_ANALYTICS=false; ${serviceCommand}" \
