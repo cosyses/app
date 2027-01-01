@@ -16,7 +16,10 @@
 # and, if needed:
 #   prepareProject         prepares the installed project, e.g. migrates the database
 #   installVariables       prints variables for the installation of the packages, e.g. APP_ENV=prod
+#   productionCommand      prints the command of the server in production, for a framework with a server of its own
+#                          instead of PHP-FPM behind Nginx
 #   phpEnvFile (variable)  name of the file for the settings, default: .env
+#   phpPort (variable)     default HTTP port, default: 8080
 # The files in demo/ in the directory of the framework are added to a new project with the demo application.
 
 scriptFileName="${BASH_SOURCE[0]}"
@@ -32,8 +35,15 @@ usage: ${scriptFileName} options
 
 Creates a project with the PHP framework ${phpFramework} in a directory, or takes over the project the directory already
 has. Installs its packages, writes its settings to ${phpEnvFile:-.env} and runs it as a service. PHP and Composer have to be installed
+$(if [[ "${ownServer}" == "yes" ]]; then cat << EOT
+(cosyses PHP 8.5, cosyses Composer 2.10). PHP extensions are installed if they are missing. ${phpFramework} has a server of its
+own, it needs neither Nginx nor PHP-FPM.
+EOT
+else cat << EOT
 (cosyses PHP 8.5, cosyses Composer 2.10), the production mode also needs Nginx (cosyses Nginx 1.30). PHP-FPM and PHP
 extensions are installed if they are missing.
+EOT
+fi)
 
 The variables in ${phpEnvFile:-.env} are exported to the application (the file is read by bash): ${phpVariables}.
 
@@ -42,11 +52,20 @@ OPTIONS:
   --appPath           Directory of the project
   --user              System user who owns the project and runs it, default: the owner of the directory, www-data if it
                       is root or the directory does not exist
+$(if [[ "${ownServer}" == "yes" ]]; then cat << EOT
+  --mode              production or development (the server restarts after changes), default: production
+EOT
+else cat << EOT
   --mode              production (PHP-FPM behind Nginx) or development (development server, changes are visible with
                       the next request), default: production
+EOT
+fi)
   --hostName          Host name of the application, default: localhost
-  --port              HTTP port, default: 8080
+  --port              HTTP port, default: ${phpPort:-8080}$(if [[ "${ownServer}" != "yes" ]]; then cat << EOT
+
   --fpmPort           Port of PHP-FPM on 127.0.0.1 in production mode, default: 9001 (9000 is that of cosyses PHP)
+EOT
+fi)
   --databaseHost      PostgreSQL host, default: none, the demo uses SQLite then
   --databasePort      PostgreSQL port, default: 5432
   --databaseName      Database name, default: ${frameworkName}
@@ -57,9 +76,14 @@ OPTIONS:
   --serviceName       Name of the service, default: ${frameworkName}, "-" for no service
   --start             Start (or restart) the service now (yes/no), default: yes
 
-Example: ${scriptFileName} --appPath /var/www/${frameworkName} --port 8080
+Example: ${scriptFileName} --appPath /var/www/${frameworkName} --port ${phpPort:-8080}
 EOF
 }
+
+ownServer="no"
+if [[ "$(type -t productionCommand)" == "function" ]]; then
+  ownServer="yes"
+fi
 
 if [[ -z "${cosysesPath}" ]]; then
   >&2 echo "No cosyses path exported!"
@@ -89,7 +113,7 @@ serviceName=
 start=
 source "${cosysesPath}/prepare-parameters.sh"
 
-frameworkPort="8080"
+frameworkPort="${phpPort:-8080}"
 source "${cosysesPath}/Cosyses/framework.sh"
 envFile="${appPath}/${phpEnvFile:-.env}"
 
@@ -108,7 +132,12 @@ if [[ ! -x "$(command -v composer)" ]]; then
   exit 1
 fi
 
-if [[ "${mode}" == "production" ]] && [[ "${serviceName}" != "-" ]]; then
+behindNginx="no"
+if [[ "${mode}" == "production" ]] && [[ "${serviceName}" != "-" ]] && [[ "${ownServer}" == "no" ]]; then
+  behindNginx="yes"
+fi
+
+if [[ "${behindNginx}" == "yes" ]]; then
   if [[ ! -x "$(command -v nginx)" ]]; then
     >&2 echo "The production mode needs Nginx, install it first (cosyses Nginx 1.30)"
     exit 1
@@ -165,7 +194,7 @@ if [[ "$(type -t prepareProject)" == "function" ]]; then
   prepareProject
 fi
 
-if [[ "${mode}" == "production" ]] && [[ "${serviceName}" != "-" ]]; then
+if [[ "${behindNginx}" == "yes" ]]; then
   # A PHP-FPM of its own, which runs as the project user, passes on the variables and logs to the output of the service
   fpmConfigurationFile="/usr/local/etc/${serviceName}-fpm.conf"
   echo "Creating PHP-FPM configuration at: ${fpmConfigurationFile}"
@@ -207,6 +236,8 @@ EOF
 
   # --force-stderr: without it PHP-FPM opens its log file, which the project user may not do for the output of a service
   serviceCommand="exec $(command -v "php-fpm${phpVersion}") --nodaemonize --force-stderr --fpm-config $(printf '%q' "${fpmConfigurationFile}")"
+elif [[ "${mode}" == "production" ]] && [[ "${ownServer}" == "yes" ]]; then
+  serviceCommand=$(productionCommand)
 else
   serviceCommand=$(developmentCommand)
 fi
@@ -216,7 +247,7 @@ createService "${serviceCommand}" \
   --description "${serviceName} (${phpFramework})" \
   --writtenBy "cosyses ${phpFramework}"
 
-if [[ "${mode}" == "production" ]] && [[ "${serviceName}" != "-" ]]; then
+if [[ "${behindNginx}" == "yes" ]]; then
   nginx -t
   if [[ -d /run/systemd/system ]]; then
     systemctl reload-or-restart nginx
