@@ -16,7 +16,10 @@
 #   goTool                package of a tool a new project gets, e.g. goa.design/goa/v3/cmd/goa, with the version of the
 #                         framework
 #   goGenerate            yes: a new project generates code (go generate) before its modules are completed
+#   goProjectSuffix       suffix of the directories project and demo, if an older version needs other files, e.g. -4
+#   goDemoChanges         directory with single files of the demo that are different in an older version, e.g. demo-1.7
 #   frameworkName         default name of the service, the database and its user, e.g. echo
+#   frameworkOutdated     see Cosyses/framework.sh
 # The directory of the framework has the main.go of a new project in project/ and the files of the demo application in
 # demo/, which are added to those in Go/web/demo.
 
@@ -102,9 +105,12 @@ if [[ "${demo}" == "yes" ]]; then
   for goDemoFile in "${goDemoFiles[@]}"; do
     createCommand+=" && cp $(printf '%q' "${cosysesPath}/Go/web/demo-handlers/${goDemoFile}") project/"
   done
-  createCommand+=" && cp -r $(printf '%q' "${cosysesPath}/Go/web/demo")/. $(printf '%q' "${cosysesPath}/${goFramework}/demo")/. project/"
+  createCommand+=" && cp -r $(printf '%q' "${cosysesPath}/Go/web/demo")/. $(printf '%q' "${cosysesPath}/${goFramework}/demo${goProjectSuffix}")/. project/"
+  if [[ -n "${goDemoChanges}" ]]; then
+    createCommand+=" && cp -r $(printf '%q' "${cosysesPath}/${goFramework}/${goDemoChanges}")/. project/"
+  fi
 else
-  createCommand+=" && cp -r $(printf '%q' "${cosysesPath}/${goFramework}/project")/. project/"
+  createCommand+=" && cp -r $(printf '%q' "${cosysesPath}/${goFramework}/project${goProjectSuffix}")/. project/"
 fi
 createCommand+=" && cd project && go mod init app"
 createCommand+=" && go get ${goFrameworkModule}@v${goFrameworkVersion}"
