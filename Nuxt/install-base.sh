@@ -80,15 +80,25 @@ export NUXT_TELEMETRY_DISABLED=1
 
 createCommand="npx --yes create-nuxt@latest project --template minimal --packageManager npm --no-gitInit --no-install --no-modules < /dev/null"
 createCommand+=" && printf '\napp.db\n' >> project/.gitignore"
-createCommand+=" && cp $(printf '%q' "${cosysesPath}/Nuxt/project/nuxt.config.ts") project/"
+# The generator only knows projects of Nuxt 4
+if [[ "${nuxtVersion%%.*}" -ge 4 ]]; then
+  createCommand+=" && cp $(printf '%q' "${cosysesPath}/Nuxt/project/nuxt.config.ts") project/"
+  typePackages="'devDependencies.typescript=~6.0.0' 'devDependencies.vue-tsc=^3.4.3'"
+else
+  createCommand+=" && cp -r $(printf '%q' "${cosysesPath}/Nuxt/project-3")/. project/"
+  typePackages="'devDependencies.typescript=~5.9.0' 'devDependencies.vue-tsc=^2.2.0'"
+fi
 if [[ "${demo}" == "yes" ]]; then
   createCommand+=" && mkdir -p project/server/utils && cp $(printf '%q' "${cosysesPath}/Node.js/demo/server")/*.ts project/server/utils/"
   createCommand+=" && cp -r $(printf '%q' "${cosysesPath}/Nuxt/demo")/. project/"
+  if [[ "${nuxtVersion%%.*}" -lt 4 ]]; then
+    createCommand+=" && cp -r $(printf '%q' "${cosysesPath}/Nuxt/demo-3")/. project/"
+  fi
   createCommand+=" && cp $(printf '%q' "${cosysesPath}/Node.js/demo/browser/style.css") project/app/"
 fi
 createCommand+=" && cd project && npm pkg set name=${frameworkName} 'dependencies.nuxt=~${nuxtVersion}.0'"
 if [[ "${demo}" == "yes" ]]; then
-  createCommand+=" 'dependencies.pg=^8.23.0' 'devDependencies[@types/pg]=^8.23.0' 'devDependencies.typescript=~6.0.0' 'devDependencies.vue-tsc=^3.4.3'"
+  createCommand+=" 'dependencies.pg=^8.23.0' 'devDependencies[@types/pg]=^8.23.0' ${typePackages}"
 fi
 
 cosyses \
