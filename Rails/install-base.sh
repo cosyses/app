@@ -98,14 +98,26 @@ fi
 createCommand="export GEM_HOME=\"\${PWD}/gems\" BUNDLE_PATH=vendor/bundle"
 createCommand+=" && gem install rails --version '~> ${railsVersion}.0' --no-document"
 createCommand+=" && gems/bin/rails new project --name=app --database=${databaseType} --skip-git --skip-docker --skip-kamal --skip-ci --skip-solid"
+if [[ "${railsVersion}" == "8.0" ]]; then
+  # Rails 8.0 passes options that version 3 of the gem json does not know anymore
+  createCommand+=" && printf '\n# Rails 8.0 does not work with version 3\ngem \"json\", \"~> 2.21\"\n' >> project/Gemfile"
+  createCommand+=" && (cd project && bundle install)"
+fi
 createCommand+=" && cp $(printf '%q' "${cosysesPath}/Rails/project/.gitignore") project/"
 createCommand+=" && cp $(printf '%q' "${cosysesPath}/Rails/project/hosts.rb") project/config/initializers/"
 createCommand+=" && cat $(printf '%q' "${cosysesPath}/Rails/project/boot.rb") >> project/config/boot.rb"
 if [[ "${databaseType}" == "postgresql" ]]; then
   createCommand+=" && cp $(printf '%q' "${cosysesPath}/Rails/project/database.yml") project/config/"
+  if [[ "${railsVersion}" == "8.0" ]]; then
+    # Its name before Rails 8.1
+    createCommand+=" && sed -i 's/^  max_connections:/  pool:/' project/config/database.yml"
+  fi
 fi
 if [[ "${demo}" == "yes" ]]; then
   createCommand+=" && cp -r $(printf '%q' "${cosysesPath}/Rails/demo")/. project/"
+  if [[ "${railsVersion}" == "8.0" ]]; then
+    createCommand+=" && sed -i 's/Migration\[8\.1\]/Migration[8.0]/' project/db/migrate/20260101000000_create_notes.rb"
+  fi
 fi
 
 cosyses \
