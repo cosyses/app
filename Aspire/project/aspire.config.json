@@ -1,0 +1,8 @@
+{
+  "appHost": {
+    "path": "AppHost/AppHost.csproj"
+  },
+  "features": {
+    "defaultWatchEnabled": true
+  }
+}
