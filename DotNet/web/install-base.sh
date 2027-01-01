@@ -173,18 +173,7 @@ cosyses \
   --installCommand "dotnet restore $(printf '%q' "${projectFile}")" \
   --user "${user}"
 
-# Quotes a value of a connection string
-connectionValue()
-{
-  printf '"%s"' "${1//\"/\"\"}"
-}
-
-createEnvFile
-if [[ "${mode}" == "production" ]]; then
-  setEnvValue ASPNETCORE_ENVIRONMENT Production
-else
-  setEnvValue ASPNETCORE_ENVIRONMENT Development
-fi
+source "${cosysesPath}/DotNet/web/environment.sh"
 if [[ "${dotNetGrpc}" == "yes" ]]; then
   # Without encryption a port is either for HTTP/1.1 (pages) or for HTTP/2 (gRPC)
   setEnvValue Kestrel__Endpoints__Http__Url "http://*:${port}"
@@ -193,14 +182,6 @@ if [[ "${dotNetGrpc}" == "yes" ]]; then
   setEnvValue Kestrel__Endpoints__Grpc__Protocols Http2
 else
   setEnvValue ASPNETCORE_HTTP_PORTS "${port}"
-fi
-setEnvValue AllowedHosts "$(printf '%q' "${hostName//,/;};localhost;127.0.0.1")"
-if [[ -n "${databaseHost}" ]]; then
-  connectionString="Host=${databaseHost};Port=${databasePort};Database=$(connectionValue "${databaseName}")"
-  connectionString+=";Username=$(connectionValue "${databaseUser}");Password=$(connectionValue "${databasePassword}")"
-  setEnvValue ConnectionStrings__PostgreSQL "$(printf '%q' "${connectionString}")"
-elif ! hasEnvValue ConnectionStrings__SQLite; then
-  setEnvValue ConnectionStrings__SQLite "$(printf '%q' "Data Source=${appPath}/app.db")"
 fi
 
 waitForDatabase
