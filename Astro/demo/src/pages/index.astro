@@ -3,7 +3,7 @@ import { addNote, databaseName, latestNotes } from '../server/notes';
 import '../style.css';
 
 let error: string | undefined;
-// Astro refuses forms that were sent by another site
+// Astro refuses forms that were sent by another site, Astro 5.1 only in production
 if (Astro.request.method === 'POST') {
 	const data = await Astro.request.formData();
 	if (await addNote(data.get('text'))) {
