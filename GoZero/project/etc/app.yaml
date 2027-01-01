@@ -1,0 +1,4 @@
+# PORT and MODE come from the environment, see .env
+Name: app
+Port: ${PORT}
+Mode: ${MODE}
