@@ -18,6 +18,12 @@ propertyValue()
   jq -rn --arg value "${1}" '$value | gsub("\\\\"; "\\\\")'
 }
 
+# Escapes a value for a properties file of Spring: the backslash, and ${ which Spring would replace
+springValue()
+{
+  jq -rn --arg value "${1}" '$value | gsub("\\\\"; "\\\\") | gsub("\\$\\{"; "\\\\${")'
+}
+
 # Prints the JDBC URL of the PostgreSQL database, without user and password, because it appears in logs
 jdbcUrl()
 {
@@ -47,9 +53,8 @@ replaceServer()
 # Gradle takes the home from /etc/passwd otherwise, which www-data can not write to
 gradleHome="${GRADLE_USER_HOME:-${userHome}/.gradle}"
 
-# Builds a Gradle project with the plugin application. Sets gradleCommand and gradleOptions for further calls, and
-# startScript to the script that starts the application
-buildWithGradle()
+# Sets gradleCommand and gradleOptions for the Gradle project in appPath
+prepareGradle()
 {
   local wrapperVersion
   # The wrapper downloads its version of Gradle, which is not necessary if the same one is installed
@@ -60,10 +65,22 @@ buildWithGradle()
   fi
   # Kotlin in the process of Gradle, instead of a further one that stays behind
   gradleOptions="--console=plain -Pkotlin.compiler.execution.strategy=in-process"
+}
 
+# Runs tasks of the Gradle project, after prepareGradle
+runGradle()
+{
   # Without the quotes, because these are several options
   # shellcheck disable=SC2086
-  runInApp env GRADLE_USER_HOME="${gradleHome}" "${gradleCommand}" --no-daemon ${gradleOptions} installDist
+  runInApp env GRADLE_USER_HOME="${gradleHome}" "${gradleCommand}" --no-daemon ${gradleOptions} "$@"
+}
+
+# Builds a Gradle project with the plugin application. Sets gradleCommand and gradleOptions for further calls, and
+# startScript to the script that starts the application
+buildWithGradle()
+{
+  prepareGradle
+  runGradle installDist
 
   startScript=$(cd "${appPath}" && find build/install -mindepth 3 -maxdepth 3 -path "*/bin/*" ! -name "*.bat" | head -n 1)
   if [[ -z "${startScript}" ]]; then

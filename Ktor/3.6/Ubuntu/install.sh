@@ -1,6 +1,14 @@
 #!/bin/bash -e
 
-# The version of Ktor for new projects is in project/build.gradle.kts and demo/build.gradle.kts
-ktorJavaVersion="17"
+# Used by the sourced script
+# shellcheck disable=SC2034
+{
+javaFramework="Ktor"
+javaFrameworkVersion="17"
+javaFrameworkLanguage="Kotlin"
+frameworkName="ktor"
+# Ktor's demo is written in Kotlin
+sharedDemo="no"
+}
 
-source "${cosysesPath}/Ktor/install-base.sh"
+source "${cosysesPath}/Java/web/install-base.sh"
