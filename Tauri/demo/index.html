@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="stylesheet" href="/src/styles.css" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Tauri demo</title>
+    <script type="module" src="/src/main.ts"></script>
+  </head>
+
+  <body>
+    <h1>Tauri demo</h1>
+    <dl>
+      <dt>Tauri</dt>
+      <dd id="tauri"></dd>
+      <dt>Web view</dt>
+      <dd id="webview"></dd>
+      <dt>Storage</dt>
+      <dd>File of the user</dd>
+    </dl>
+    <h2>Notes</h2>
+    <form id="form">
+      <label for="text">Note</label>
+      <input id="text" name="text" maxlength="200" />
+      <button>Add</button>
+    </form>
+    <p id="empty" hidden>No notes yet.</p>
+    <ul id="notes"></ul>
+  </body>
+</html>
