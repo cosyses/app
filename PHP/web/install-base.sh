@@ -20,6 +20,10 @@
 #                          instead of PHP-FPM behind Nginx
 #   phpEnvFile (variable)  name of the file for the settings, default: .env
 #   phpPort (variable)     default HTTP port, default: 8080
+#   phpFrameworkNewestPhpVersion (variable)  newest PHP version an older framework runs with, e.g. 8.4
+#   phpDemoPath (variable) directory with the demo application of an older version, default: demo
+#   frameworkOutdated (variable)  see Cosyses/framework.sh. Composer refuses versions with known vulnerabilities, it only
+#                          creates a new project with them if this is set
 # The files in demo/ in the directory of the framework are added to a new project with the demo application.
 
 scriptFileName="${BASH_SOURCE[0]}"
@@ -36,11 +40,11 @@ usage: ${scriptFileName} options
 Creates a project with the PHP framework ${phpFramework} in a directory, or takes over the project the directory already
 has. Installs its packages, writes its settings to ${phpEnvFile:-.env} and runs it as a service. PHP and Composer have to be installed
 $(if [[ "${ownServer}" == "yes" ]]; then cat << EOT
-(cosyses PHP 8.5, cosyses Composer 2.10). PHP extensions are installed if they are missing. ${phpFramework} has a server of its
+(cosyses PHP ${phpFrameworkNewestPhpVersion:-8.5}, cosyses Composer 2.10). PHP extensions are installed if they are missing. ${phpFramework} has a server of its
 own, it needs neither Nginx nor PHP-FPM.
 EOT
 else cat << EOT
-(cosyses PHP 8.5, cosyses Composer 2.10), the production mode also needs Nginx (cosyses Nginx 1.30). PHP-FPM and PHP
+(cosyses PHP ${phpFrameworkNewestPhpVersion:-8.5}, cosyses Composer 2.10), the production mode also needs Nginx (cosyses Nginx 1.30). PHP-FPM and PHP
 extensions are installed if they are missing.
 EOT
 fi)
@@ -123,7 +127,11 @@ fi
 
 phpVersion=$(php -r 'echo PHP_MAJOR_VERSION . "." . PHP_MINOR_VERSION;' 2>/dev/null || true)
 if [[ -z "${phpVersion}" ]] || [[ "$(printf '%s\n' "${phpFrameworkPhpVersion}" "${phpVersion}" | sort -V | head -n 1)" != "${phpFrameworkPhpVersion}" ]]; then
-  >&2 echo "${phpFramework} ${phpFrameworkVersion} needs PHP ${phpFrameworkPhpVersion} or newer, install it first (e.g. cosyses PHP 8.5)"
+  >&2 echo "${phpFramework} ${phpFrameworkVersion} needs PHP ${phpFrameworkPhpVersion} or newer, install it first (e.g. cosyses PHP ${phpFrameworkNewestPhpVersion:-8.5})"
+  exit 1
+fi
+if [[ -n "${phpFrameworkNewestPhpVersion}" ]] && [[ "$(printf '%s\n' "${phpFrameworkNewestPhpVersion}" "${phpVersion}" | sort -V | tail -n 1)" != "${phpFrameworkNewestPhpVersion}" ]]; then
+  >&2 echo "${phpFramework} ${phpFrameworkVersion} does not work with PHP ${phpVersion}, it needs PHP ${phpFrameworkNewestPhpVersion} or older (cosyses PHP ${phpFrameworkNewestPhpVersion})"
   exit 1
 fi
 
@@ -165,7 +173,10 @@ cosyses \
 
 createCommand=$(createProjectCommand)
 if [[ "${demo}" == "yes" ]]; then
-  createCommand+=" && cp -r $(printf '%q' "${cosysesPath}/${phpFramework}/demo")/. project/"
+  createCommand+=" && cp -r $(printf '%q' "${cosysesPath}/${phpFramework}/${phpDemoPath:-demo}")/. project/"
+fi
+if [[ -n "${frameworkOutdated}" ]]; then
+  createCommand="export COMPOSER_NO_SECURITY_BLOCKING=1 && ${createCommand}"
 fi
 
 composerInstall="composer install --no-interaction"
