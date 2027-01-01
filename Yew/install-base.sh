@@ -85,6 +85,10 @@ createCommand="cp -r $(printf '%q' "${cosysesPath}/Yew/project") project"
 if [[ "${demo}" == "yes" ]]; then
   createCommand+=" && cp -r $(printf '%q' "${cosysesPath}/Yew/demo")/. project/"
 fi
+if [[ "${yewVersion}" == "0.21" ]]; then
+  # The former name of the macro
+  createCommand+=" && sed -i 's/^#\[component\]$/#[function_component]/' project/src/main.rs"
+fi
 createCommand+=" && cd project && cargo init --quiet --name app --vcs none && cargo add --quiet yew@${yewVersion} --features csr"
 if [[ "${demo}" == "yes" ]]; then
   createCommand+=" && cargo add --quiet serde@1.0.200 --features derive && cargo add --quiet serde_json@1 js-sys@0.3 wasm-bindgen@0.2"
