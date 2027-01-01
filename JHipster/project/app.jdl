@@ -1,0 +1,18 @@
+application {
+  config {
+    baseName app
+    packageName app
+    applicationType monolith
+    authenticationType jwt
+    buildTool maven
+    clientFramework angular
+    prodDatabaseType postgresql
+    devDatabaseType h2Disk
+    cacheProvider caffeine
+    enableTranslation false
+    nativeLanguage en
+    languages [en]
+    testFrameworks []
+  }
+  entities *
+}

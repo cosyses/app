@@ -1,0 +1,5 @@
+
+entity Note {
+  text String required maxlength(200)
+  created Instant required
+}
