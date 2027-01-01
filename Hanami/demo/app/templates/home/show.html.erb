@@ -1,0 +1,20 @@
+  <h1>Hanami demo</h1>
+  <dl>
+    <dt>Hanami</dt><dd><%= Hanami::VERSION %></dd>
+    <dt>Ruby</dt><dd><%= RUBY_VERSION %></dd>
+    <dt>Database</dt><dd><%= database %></dd>
+  </dl>
+  <h2>Notes</h2>
+  <form action="/notes" method="post">
+    <label for="text">Note</label>
+    <input id="text" name="text" type="text" maxlength="200" required>
+    <button>Add</button>
+  </form>
+  <ul>
+    <% notes.each do |note| %>
+      <li><%= note.text %> <time datetime="<%= note.created_at.strftime("%FT%T%:z") %>"><%= note.created_at.strftime("%-d %b %Y, %H:%M") %></time></li>
+    <% end %>
+    <% if notes.empty? %>
+      <li>No notes yet.</li>
+    <% end %>
+  </ul>
