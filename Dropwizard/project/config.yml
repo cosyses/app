@@ -1,0 +1,13 @@
+# Variables of the environment: ${NAME:-default}
+server:
+  applicationConnectors:
+    - type: http
+      port: ${PORT:-8080}
+  # Metrics, health checks and tasks, only for this computer
+  adminConnectors:
+    - type: http
+      bindHost: 127.0.0.1
+      port: ${ADMIN_PORT:-8081}
+
+logging:
+  level: INFO
