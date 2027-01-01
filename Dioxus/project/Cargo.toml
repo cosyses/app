@@ -1,0 +1,13 @@
+[package]
+name = "app"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+dioxus = { version = "DIOXUS_VERSION", features = ["fullstack"] }
+
+# dx builds the program twice, for the browser with web and for the server with server
+[features]
+default = []
+web = ["dioxus/web"]
+server = ["dioxus/server"]
