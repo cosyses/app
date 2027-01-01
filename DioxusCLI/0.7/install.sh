@@ -1,20 +1,21 @@
 #!/bin/bash -e
 
-# Installs the statically linked release binary of the Dioxus CLI (dx), which creates, builds and serves Dioxus
-# applications
+# Installs the release binary of the Dioxus CLI (dx), which creates, builds and serves Dioxus applications. Its version is
+# that of the newest Dioxus library, dx reports any other as incompatible. Not the statically linked binary: that one
+# builds the server part of applications for musl, which needs rustup
 echo "Installing Dioxus CLI"
 case "$(uname -m)" in
-  x86_64) architecture="x86_64"; dioxusChecksum="a0f51fb50f6bd5d9238906fb2614268ad42c5a576bab62baecc92e2f1821f566" ;;
-  aarch64) architecture="aarch64"; dioxusChecksum="f361fa7452e3411f2af114e61d2ff2ce21bd5488c8e242b2e103f675b9394fa2" ;;
+  x86_64) architecture="x86_64"; dioxusChecksum="4363e4ed2a3f1eb7f4d38d2d59aed59ce43271c44c16b425e92c89a64761fbe7" ;;
+  aarch64) architecture="aarch64"; dioxusChecksum="8f1a17d3218700ffbe15e6540d936a178b2556fc801121a31082e3ba4ab9ef55" ;;
   *)
     >&2 echo "Unsupported architecture: $(uname -m)"
     exit 1
     ;;
 esac
 
-dioxusName="dx-${architecture}-unknown-linux-musl.tar.gz"
+dioxusName="dx-${architecture}-unknown-linux-gnu.tar.gz"
 dioxusPath=$(mktemp -d)
-wget -nv "https://github.com/DioxusLabs/dioxus/releases/download/v0.7.12/${dioxusName}" -O "${dioxusPath}/${dioxusName}" 2>&1
+wget -nv "https://github.com/DioxusLabs/dioxus/releases/download/v0.7.10/${dioxusName}" -O "${dioxusPath}/${dioxusName}" 2>&1
 echo "Verifying checksum of: ${dioxusName}"
 echo "${dioxusChecksum}  ${dioxusPath}/${dioxusName}" | sha256sum --check --strict
 tar -xzf "${dioxusPath}/${dioxusName}" -C "${dioxusPath}"
