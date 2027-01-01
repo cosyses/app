@@ -15,12 +15,14 @@ export const app = new Elysia()
   })
   .post(
     '/notes',
-    async ({ body, headers, redirect, status }) => {
+    async ({ body, headers, redirect, set }) => {
       if (!isSameOrigin(headers.origin, headers.host)) {
-        return status(403, 'Forbidden');
+        set.status = 403;
+        return 'Forbidden';
       }
       if (!(await addNote(body.text))) {
-        return status(422, 'A note has 1 to 200 characters');
+        set.status = 422;
+        return 'A note has 1 to 200 characters';
       }
       return redirect('/', 303);
     },
