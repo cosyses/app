@@ -8,7 +8,7 @@ cat >&2 << EOF
 
 usage: ${scriptName} [major|minor|patch] [message] [--yes]
 
-Commits all changes, tags the next version, pushes and creates a GitHub release.
+Commits all changes, tags the next version, pushes, creates a GitHub release and starts the rebuild of the website.
 
 ARGUMENTS:
   major|minor|patch  Part of the version to increase (default: minor)
@@ -165,6 +165,16 @@ if ! gh release create "${version}" --verify-tag --title "${message}" --notes ""
   >&2 echo "Could not create release, retry with:"
   >&2 echo "gh release create ${version} --verify-tag --title \"${message}\" --notes \"\""
   exit 1
+fi
+
+# GitHub starts the website's own check for new releases hours late. The release is complete without the website, so a
+# failure is only reported
+websiteCommand=(gh workflow run deploy.yml --repo cosyses/website)
+if "${websiteCommand[@]}"; then
+  echo "Started rebuild of the website"
+else
+  >&2 echo "Could not start the rebuild of the website, retry with:"
+  >&2 echo "${websiteCommand[*]}"
 fi
 
 echo "Successfully created release: ${version}" | sed $'s,.*,\e[0;32m&\e[m,'

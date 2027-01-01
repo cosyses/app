@@ -148,7 +148,7 @@ When adding or changing a script:
 - Scripts outside a distribution directory run everywhere, so they may only use the helper commands and tools every distribution has.
 - Check scripts with `shellcheck`, and commit them as executable (`100755`). CI runs both on every push and pull request.
 
-Servers and containers only receive changes through a GitHub release; `./release.sh` tags and publishes the next version.
+Servers and containers only receive changes through a GitHub release; `./release.sh` tags and publishes the next version and starts the rebuild of [cosyses.app](https://www.cosyses.app).
 
 ## License
 
