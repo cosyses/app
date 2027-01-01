@@ -17,7 +17,7 @@ final class Application
     {
         $app = AppFactory::create();
         $twig = Twig::create(__DIR__ . '/../templates');
-        $notes ??= Notes::open((string) getenv('DATABASE_URL'));
+        $notes ??= Notes::open((string) getenv('DATABASE_URL'), __DIR__ . '/../var');
 
         $app->addBodyParsingMiddleware();
         $app->addRoutingMiddleware();

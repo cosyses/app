@@ -6,17 +6,28 @@ namespace App;
 
 use PDO;
 
-/** The notes in PostgreSQL, or in SQLite without a database URL */
+use function addcslashes;
+use function gmdate;
+use function is_dir;
+use function ltrim;
+use function mb_strlen;
+use function mkdir;
+use function parse_url;
+use function rawurldecode;
+use function sprintf;
+use function trim;
+
+/** The notes in PostgreSQL, or in SQLite (app.db in the directory) without a database URL */
 final class Notes
 {
     private function __construct(private readonly PDO $connection, public readonly string $database)
     {
     }
 
-    public static function open(string $url): self
+    public static function open(string $url, string $directory): self
     {
         if ($url !== '') {
-            $parts = parse_url($url);
+            $parts      = parse_url($url);
             $connection = new PDO(
                 sprintf(
                     "pgsql:host=%s;port=%d;dbname='%s'",
@@ -27,14 +38,13 @@ final class Notes
                 rawurldecode($parts['user']),
                 rawurldecode($parts['pass'] ?? ''),
             );
-            $id = 'serial PRIMARY KEY';
+            $id         = 'serial PRIMARY KEY';
         } else {
-            $directory = __DIR__ . '/../var';
-            if (!is_dir($directory)) {
+            if (! is_dir($directory)) {
                 mkdir($directory, 0770, true);
             }
             $connection = new PDO('sqlite:' . $directory . '/app.db');
-            $id = 'integer PRIMARY KEY';
+            $id         = 'integer PRIMARY KEY';
         }
 
         return self::prepare($connection, $url !== '' ? 'PostgreSQL' : 'SQLite', $id);

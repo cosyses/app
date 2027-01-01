@@ -10,9 +10,14 @@ frameworkName="slim"
 
 createProjectCommand()
 {
-  echo "cp -r $(printf '%q' "${cosysesPath}/Slim/project") project" \
-    "&& composer require --working-dir project --no-interaction 'slim/slim:~4.16.0' 'slim/psr7:^1.7' 'slim/twig-view:^3.4'" \
-    "&& composer require --working-dir project --no-interaction --dev phpunit/phpunit"
+  local command
+  command="cp -r $(printf '%q' "${cosysesPath}/Slim/project") project"
+  command+=" && composer require --working-dir project --no-interaction 'slim/slim:~4.16.0' 'slim/psr7:^1.7' 'slim/twig-view:^3.4'"
+  command+=" && composer require --working-dir project --no-interaction --dev phpunit/phpunit"
+  if [[ "${demo}" == "yes" ]]; then
+    command+=" && cp $(printf '%q' "${cosysesPath}/PHP/web/demo/Notes.php") project/src/"
+  fi
+  echo "${command}"
 }
 
 configureProject()
