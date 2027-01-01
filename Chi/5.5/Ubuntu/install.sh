@@ -9,6 +9,7 @@ goFrameworkVersion="5.5"
 # The new project uses the cross origin protection of the standard library, which needs Go 1.25 or newer
 goFrameworkGoVersion="1.25"
 goVariables="PORT"
+goDemoFiles=( handlers.go )
 frameworkName="chi"
 }
 

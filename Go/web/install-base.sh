@@ -10,6 +10,12 @@
 #   goModeVariable        variable with the mode of the framework, empty if it has none, e.g. GIN_MODE
 #   goModeProduction      its value in production mode
 #   goModeDevelopment     its value in development mode
+#   goDemoFiles           array, files of Go/web/demo-handlers the demo also gets: handlers.go (page and form for net/http),
+#                         api_test.go (test of an API at /api/notes)
+#   goModules             array, other modules a new project needs in a certain version, e.g. google.golang.org/grpc@v1
+#   goTool                package of a tool a new project gets, e.g. goa.design/goa/v3/cmd/goa, with the version of the
+#                         framework
+#   goGenerate            yes: a new project generates code (go generate) before its modules are completed
 #   frameworkName         default name of the service, the database and its user, e.g. echo
 # The directory of the framework has the main.go of a new project in project/ and the files of the demo application in
 # demo/, which are added to those in Go/web/demo.
@@ -93,6 +99,9 @@ fi
 
 createCommand="mkdir project && cp $(printf '%q' "${cosysesPath}/Go/web/project/.gitignore") project/"
 if [[ "${demo}" == "yes" ]]; then
+  for goDemoFile in "${goDemoFiles[@]}"; do
+    createCommand+=" && cp $(printf '%q' "${cosysesPath}/Go/web/demo-handlers/${goDemoFile}") project/"
+  done
   createCommand+=" && cp -r $(printf '%q' "${cosysesPath}/Go/web/demo")/. $(printf '%q' "${cosysesPath}/${goFramework}/demo")/. project/"
 else
   createCommand+=" && cp -r $(printf '%q' "${cosysesPath}/${goFramework}/project")/. project/"
@@ -100,6 +109,15 @@ fi
 createCommand+=" && cd project && go mod init app"
 createCommand+=" && go get ${goFrameworkModule}@v${goFrameworkVersion}"
 createCommand+=" && go get -tool github.com/air-verse/air@v1"
+for goModule in "${goModules[@]}"; do
+  createCommand+=" && go get ${goModule}"
+done
+if [[ -n "${goTool}" ]]; then
+  createCommand+=" && go get -tool ${goTool}@v${goFrameworkVersion}"
+fi
+if [[ "${goGenerate}" == "yes" ]]; then
+  createCommand+=" && go generate ."
+fi
 createCommand+=" && go mod tidy"
 
 cosyses \

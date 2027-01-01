@@ -11,9 +11,9 @@ import (
 )
 
 type Note struct {
-	ID      int64
-	Text    string
-	Created time.Time
+	ID      int64     `json:"id"`
+	Text    string    `json:"text"`
+	Created time.Time `json:"created"`
 }
 
 // Notes keeps the notes, List returns the latest 20
@@ -75,7 +75,7 @@ func (n *memoryNotes) Name() string {
 func (n *memoryNotes) List(context.Context) ([]Note, error) {
 	n.mutex.Lock()
 	defer n.mutex.Unlock()
-	latest := slices.Clone(n.notes[max(0, len(n.notes)-20):])
+	latest := append([]Note{}, n.notes[max(0, len(n.notes)-20):]...)
 	slices.Reverse(latest)
 	return latest, nil
 }
