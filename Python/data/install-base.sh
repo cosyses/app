@@ -11,7 +11,12 @@
 #   dataPort              default HTTP port
 #   frameworkName         default name of the service, the database and its user, e.g. streamlit
 # and defines the functions productionCommand and developmentCommand, which print the command of the service and can use
-# the options (port, hostName).
+# the options (port, hostName). Optionally:
+#   dataAppFile           file with the application, default: app.py
+#   dataRuntime           what else has to be installed, for the usage text
+#   dataOrigin            yes: has the option --origin
+#   checkRuntime          function that fails if something is missing
+#   writeSettings         function that writes further settings with setEnvValue, can use the options and origin
 # The directory of the framework has the app.py of a new project in project/ and the files of the demo application in
 # demo/, which are added to the database.py and requirements.txt in Python/demo.
 
@@ -27,8 +32,9 @@ cat >&2 << EOF
 usage: ${scriptFileName} options
 
 Creates a ${dataFramework} project in a directory, or takes over the project the directory already has (with a
-requirements.txt and the application in app.py). Installs its packages into the environment .venv of the project, writes
-its settings to .env and runs it as a service. Python has to be installed (cosyses Python 3.14).
+requirements.txt and the application in ${dataAppFile:-app.py}). Installs its packages into the environment .venv of the
+project, writes its settings to .env and runs it as a service. Python has to be installed (cosyses Python 3.14)${dataRuntime:+,
+also ${dataRuntime}}.
 
 The variables in .env are exported to the application (the file is read by bash), with a database host DATABASE_URL
 (postgresql://user:password@host:port/name).
@@ -41,7 +47,10 @@ OPTIONS:
   --mode              production (${dataProductionServer}) or development (shows changes of the files), default:
                       production
   --hostName          Host name of the application, default: localhost
-  --port              HTTP port, default: ${dataPort}
+  --port              HTTP port, default: ${dataPort}${dataOrigin:+
+  --origin            Address of the application in the browser. Needed if a server in front of the application offers it
+                      with HTTPS or another port, e.g. https://www.example.com, default: http:// and the host name (with
+                      the port for localhost)}
   --databaseHost      PostgreSQL host, default: none
   --databasePort      PostgreSQL port, default: 5432
   --databaseName      Database name, default: ${frameworkName}
@@ -73,6 +82,7 @@ user=
 mode=
 hostName=
 port=
+origin=
 databaseHost=
 databasePort=
 databaseName=
@@ -88,6 +98,16 @@ source "${cosysesPath}/Cosyses/framework.sh"
 
 # Checks only, create-project.sh uses the newest Python as well
 newestPython "${dataPythonVersion}" > /dev/null
+if declare -F checkRuntime > /dev/null; then
+  checkRuntime
+fi
+
+if [[ -z "${origin}" ]]; then
+  origin="http://${hostName%%,*}"
+  if [[ "${origin}" == "http://localhost" ]]; then
+    origin+=":${port}"
+  fi
+fi
 
 createCommand="mkdir project && cp $(printf '%q' "${cosysesPath}/Python/project/.gitignore") project/"
 if [[ "${demo}" == "yes" ]]; then
@@ -109,6 +129,9 @@ cosyses \
 createEnvFile
 if [[ -n "${databaseHost}" ]]; then
   setEnvValue DATABASE_URL "$(databaseUrl)"
+fi
+if declare -F writeSettings > /dev/null; then
+  writeSettings
 fi
 
 waitForDatabase
