@@ -11,6 +11,8 @@
 # and optionally:
 #   viteProjectPath  directory with files for every new project, if create-vite has no template for the framework
 #   viteRemove       files of the template a new project does not need, separated by spaces
+#   viteCreateVersion  version of create-vite, if the newest template does not accept the version of the framework,
+#                      default: 9
 
 scriptFileName="${BASH_SOURCE[0]}"
 if [[ -L "${scriptFileName}" ]] && [[ -x "$(command -v readlink)" ]]; then
@@ -85,7 +87,7 @@ if [[ "${mode}" == "production" ]]; then
   requireSirv
 fi
 
-createCommand="npx --yes create-vite@9 project --template ${viteTemplate} --no-interactive"
+createCommand="npx --yes create-vite@${viteCreateVersion:-9} project --template ${viteTemplate} --no-interactive"
 createCommand+=" && printf '\n.env\n' >> project/.gitignore"
 if [[ -n "${viteRemove}" ]]; then
   createCommand+=" && (cd project && rm -r ${viteRemove})"
