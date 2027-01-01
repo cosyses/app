@@ -78,7 +78,10 @@ requireNode "${nextNodeVersion}"
 
 createCommand="export NEXT_TELEMETRY_DISABLED=1"
 createCommand+=" && npx --yes 'create-next-app@~${nextVersion}.0' project --yes --ts --app --no-src-dir --no-tailwind --eslint --use-npm --disable-git --skip-install"
-createCommand+=" && cp $(printf '%q' "${cosysesPath}/Next.js/project/next.config.ts") project/"
+# Next.js 15.1 does not know these settings
+if [[ "${nextVersion%%.*}" -ge 16 ]]; then
+  createCommand+=" && cp $(printf '%q' "${cosysesPath}/Next.js/project/next.config.ts") project/"
+fi
 createCommand+=" && cd project && npm pkg set name=${frameworkName}"
 if [[ "${demo}" == "yes" ]]; then
   createCommand+=" && npm pkg set 'dependencies.pg=^8.23.0' 'devDependencies[@types/pg]=^8'"
