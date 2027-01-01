@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Sinatra demo</title>
+  <title><%= framework %> demo</title>
   <style>
     :root { color-scheme: light dark; }
     body { font: 1rem/1.5 system-ui, sans-serif; max-width: 40rem; margin: 3rem auto; padding: 0 1rem; }
@@ -17,11 +17,11 @@
   </style>
 </head>
 <body>
-  <h1>Sinatra demo</h1>
+  <h1><%= framework %> demo</h1>
   <dl>
-    <dt>Sinatra</dt><dd><%= Sinatra::VERSION %></dd>
+    <dt><%= framework %></dt><dd><%= version %></dd>
     <dt>Ruby</dt><dd><%= RUBY_VERSION %></dd>
-    <dt>Database</dt><dd><%= settings.notes.database_name %></dd>
+    <dt>Database</dt><dd><%= database %></dd>
   </dl>
   <h2>Notes</h2>
   <form action="/notes" method="post">
@@ -29,7 +29,6 @@
     <input id="text" name="text" type="text" maxlength="200" required>
     <button>Add</button>
   </form>
-  <% notes = settings.notes.latest %>
   <ul>
     <% notes.each do |note| %>
       <li><%= note[:text] %> <time datetime="<%= note[:created].strftime("%FT%T%:z") %>"><%= note[:created].strftime("%-d %b %Y, %H:%M") %></time></li>

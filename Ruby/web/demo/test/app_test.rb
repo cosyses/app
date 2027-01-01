@@ -1,5 +1,5 @@
 # Run with: bundle exec ruby test/app_test.rb
-ENV["APP_ENV"] = "test"
+ENV["APP_ENV"] = ENV["RACK_ENV"] = "test"
 ENV["APP_HOSTS"] = "example.org"
 
 require "tmpdir"

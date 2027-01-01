@@ -15,7 +15,8 @@ class App < Sinatra::Base
   set :erb, escape_html: true
 
   get "/" do
-    erb :index
+    notes = settings.notes
+    erb :index, locals: { framework: "Sinatra", version: Sinatra::VERSION, database: notes.database_name, notes: notes.latest }
   end
 
   post "/notes" do
