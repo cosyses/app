@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Alpine.js</title>
+  </head>
+  <body>
+    <h1>Alpine.js</h1>
+    <p x-data="{ count: 0 }">
+      <button type="button" @click="count++">Count is <span x-text="count">0</span></button>
+    </p>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

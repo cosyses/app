@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Alpine.js demo</title>
+  </head>
+  <body x-data="notes">
+    <h1>Alpine.js demo</h1>
+    <dl>
+      <dt>Alpine.js</dt>
+      <dd x-text="version"></dd>
+      <dt>Mode</dt>
+      <dd>%MODE%</dd>
+    </dl>
+    <h2>Notes</h2>
+    <form @submit.prevent="add">
+      <label for="text">Note</label>
+      <input id="text" x-model="text" type="text" maxlength="200" required />
+      <button>Add</button>
+    </form>
+    <ul>
+      <template x-for="note in notes" :key="note.id">
+        <li>
+          <span x-text="note.text"></span>
+          <time :datetime="note.created" x-text="new Date(note.created).toLocaleString()"></time>
+        </li>
+      </template>
+      <template x-if="notes.length === 0">
+        <li>No notes yet.</li>
+      </template>
+    </ul>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

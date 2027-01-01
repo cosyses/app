@@ -8,6 +8,9 @@
 #   viteStyleFile   global style sheet of the template, e.g. src/index.css
 #   vitePackages    packages with their version, as arguments of npm pkg set
 #   frameworkName   default name of the service, e.g. react
+# and optionally:
+#   viteProjectPath  directory with files for every new project, if create-vite has no template for the framework
+#   viteRemove       files of the template a new project does not need, separated by spaces
 
 scriptFileName="${BASH_SOURCE[0]}"
 if [[ -L "${scriptFileName}" ]] && [[ -x "$(command -v readlink)" ]]; then
@@ -84,6 +87,12 @@ fi
 
 createCommand="npx --yes create-vite@9 project --template ${viteTemplate} --no-interactive"
 createCommand+=" && printf '\n.env\n' >> project/.gitignore"
+if [[ -n "${viteRemove}" ]]; then
+  createCommand+=" && (cd project && rm -r ${viteRemove})"
+fi
+if [[ -n "${viteProjectPath}" ]]; then
+  createCommand+=" && cp -r $(printf '%q' "${viteProjectPath}")/. project/"
+fi
 if [[ "${demo}" == "yes" ]]; then
   createCommand+=" && cp $(printf '%q' "${cosysesPath}/Node.js/demo/browser/notes.ts") project/src/"
   createCommand+=" && cp $(printf '%q' "${cosysesPath}/Node.js/demo/browser/style.css") project/${viteStyleFile}"
