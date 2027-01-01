@@ -8,6 +8,8 @@
 #   rustPackages              commands with the crates of a new project, separated by &&, e.g. "cargo add axum@0.8"
 #   rustTestPackages          the same for the tests of the demo application
 #   frameworkName             default name of the service, the database and its user, e.g. axum
+#   rustPortVariable          variable of .env with the HTTP port, default: PORT
+#   rustSettings              array of further variables of .env (NAME=value), which are only set if they are missing
 # The directory of the framework has the src/main.rs of a new project in project/ and the files of the demo application
 # in demo/, which are added to those in Rust/web/demo.
 
@@ -26,8 +28,8 @@ Creates a Rust project with the web framework ${rustFramework} in a directory, o
 already has. Downloads its crates, writes its settings to .env, builds it and runs it as a service. Rust has to be
 installed (cosyses Rust 1.100), for the development mode also Watchexec (cosyses Watchexec 2.10).
 
-The variables in .env are exported to the application (the file is read by bash): PORT and with a database host
-DATABASE_URL (postgresql://user:password@host:port/name).
+The variables in .env are exported to the application (the file is read by bash): ${rustPortVariable:-PORT} and with a
+database host DATABASE_URL (postgresql://user:password@host:port/name).
 
 OPTIONS:
   --help              Show this message
@@ -113,7 +115,12 @@ cosyses \
   --user "${user}"
 
 createEnvFile
-setEnvValue PORT "${port}"
+setEnvValue "${rustPortVariable:-PORT}" "${port}"
+for setting in "${rustSettings[@]}"; do
+  if ! hasEnvValue "${setting%%=*}"; then
+    setEnvValue "${setting%%=*}" "${setting#*=}"
+  fi
+done
 if [[ -n "${databaseHost}" ]]; then
   setEnvValue DATABASE_URL "$(databaseUrl)"
 fi
