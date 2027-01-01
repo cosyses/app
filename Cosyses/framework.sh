@@ -4,6 +4,7 @@
 # of them share, sets their defaults and provides the functions below. The routine sets before:
 #   frameworkName  default name of the service, the database and its user, e.g. django
 #   frameworkPort  default HTTP port
+#   frameworkOutdated  optional, name and version of a framework that gets no security fixes anymore, for a warning
 # and defines usage(). Sets userHome (see user-home.sh) and envFile.
 
 if [[ -z "${cosysesPath}" ]]; then
@@ -235,6 +236,10 @@ createService()
 {
   local command="${1}"
   shift
+  # At the end of the installation, where it is not overlooked
+  if [[ -n "${frameworkOutdated}" ]]; then
+    >&2 echo "Warning: ${frameworkOutdated} gets no security fixes anymore and has known vulnerabilities. Use it only for projects that can not be updated yet!"
+  fi
   if [[ "${serviceName}" == "-" ]]; then
     return 0
   fi

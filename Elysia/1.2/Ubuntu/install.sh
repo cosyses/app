@@ -9,6 +9,7 @@ serverBunVersion="1.5"
 serverPackages="'dependencies.elysia=~1.2.25'"
 serverPath="${cosysesPath}/Elysia"
 frameworkName="elysia"
+frameworkOutdated="Elysia 1.2"
 }
 
 source "${cosysesPath}/Node.js/server-base.sh"

@@ -9,6 +9,7 @@ serverNodeVersion="22.18"
 serverPackages="'dependencies.express=~5.0.1' 'devDependencies[@types/express]=^5.0.6'"
 serverPath="${cosysesPath}/Express"
 frameworkName="express"
+frameworkOutdated="Express 5.0"
 }
 
 source "${cosysesPath}/Node.js/server-base.sh"

@@ -10,6 +10,7 @@ serverPackages="'dependencies.fastify=~5.2.2'"
 serverDemoPackages="'dependencies[@fastify/formbody]=^8.0.2'"
 serverPath="${cosysesPath}/Fastify"
 frameworkName="fastify"
+frameworkOutdated="Fastify 5.2"
 }
 
 source "${cosysesPath}/Node.js/server-base.sh"

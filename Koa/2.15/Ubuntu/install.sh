@@ -10,6 +10,7 @@ serverPackages="'dependencies.koa=~2.15.4' 'dependencies[@koa/router]=^16.0.0' '
 serverDemoPackages="'dependencies[@koa/bodyparser]=^6.1.0'"
 serverPath="${cosysesPath}/Koa"
 frameworkName="koa"
+frameworkOutdated="Koa 2.15"
 }
 
 source "${cosysesPath}/Node.js/server-base.sh"
