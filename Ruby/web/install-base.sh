@@ -7,6 +7,7 @@
 #   rubyFrameworkRubyVersion  oldest Ruby version a new project runs with, e.g. 3.3
 #   rubyGems                  array, gems of a new project with their version, e.g. "roda ~> 3.111.0"
 #   rubySessionSecret         yes: .env gets a SESSION_SECRET
+#   rubyDemoSuffix            suffix of a directory demo with the files that are different in an older version, e.g. -2
 #   frameworkName             default name of the service, the database and its user, e.g. roda
 #   frameworkPort             default port, e.g. 9292
 # The directory of the framework has the app.rb and config.ru of a new project in project/ and the app.rb of the demo
@@ -96,6 +97,9 @@ createCommand="cp -r $(printf '%q' "${cosysesPath}/Ruby/web/project") project"
 createCommand+=" && cp -r $(printf '%q' "${cosysesPath}/${rubyFramework}/project")/. project/"
 if [[ "${demo}" == "yes" ]]; then
   createCommand+=" && cp -r $(printf '%q' "${cosysesPath}/Ruby/web/demo")/. $(printf '%q' "${cosysesPath}/${rubyFramework}/demo")/. project/"
+  if [[ -n "${rubyDemoSuffix}" ]]; then
+    createCommand+=" && cp -r $(printf '%q' "${cosysesPath}/${rubyFramework}/demo${rubyDemoSuffix}")/. project/"
+  fi
 fi
 createCommand+=" && printf '\n' >> project/Gemfile"
 for rubyGem in "${rubyGems[@]}"; do
