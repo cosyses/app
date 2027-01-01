@@ -21,9 +21,11 @@ if (app.Environment.IsDevelopment())
 
 app.UseAntiforgery();
 
+var page = new Page("Minimal API demo", "ASP.NET Core", Environment.Version.ToString());
+
 app.MapGet("/", async (HttpContext http, NoteContext context, IAntiforgery antiforgery) =>
     Results.Content(
-        Page.Render(context.DatabaseName(), await context.LatestNotesAsync(), antiforgery.GetAndStoreTokens(http)),
+        page.Render(context.DatabaseName(), await context.LatestNotesAsync(), antiforgery.GetAndStoreTokens(http)),
         "text/html; charset=utf-8"))
     .ExcludeFromDescription();
 
