@@ -1,0 +1,31 @@
+syntax = "proto3";
+
+option csharp_namespace = "App";
+
+package notes;
+
+import "google/protobuf/empty.proto";
+import "google/protobuf/timestamp.proto";
+
+service Notes {
+  // Adds a note, INVALID_ARGUMENT if it is empty or too long
+  rpc Add (NewNote) returns (google.protobuf.Empty);
+  // The latest 20 notes
+  rpc List (google.protobuf.Empty) returns (NoteList);
+}
+
+message NewNote {
+  string text = 1;
+}
+
+message SavedNote {
+  int32 id = 1;
+  string text = 2;
+  google.protobuf.Timestamp created = 3;
+}
+
+message NoteList {
+  repeated SavedNote notes = 1;
+  // Name of the database
+  string database = 2;
+}
