@@ -121,8 +121,9 @@ waitForDatabase
 
 if [[ -d "${appPath}/config/db" ]]; then
   echo "Migrating database"
-  # Without writing config/db/structure.sql, which needs the programs of the database
-  runInApp env HANAMI_ENV="${mode}" bash -c 'set -a; source .env; set +a; exec bundle exec hanami db migrate --no-dump'
+  # Without writing config/db/structure.sql, which needs the programs of the database. In the environment development
+  # Hanami would also migrate the database of the tests (<name>_test), which does not have to exist
+  runInApp env HANAMI_ENV=production bash -c 'set -a; source .env; set +a; exec bundle exec hanami db migrate --no-dump'
 fi
 
 if [[ "${mode}" == "production" ]]; then
