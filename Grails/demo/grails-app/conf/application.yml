@@ -1,0 +1,32 @@
+info:
+  app:
+    name: '@info.app.name@'
+    version: '@info.app.version@'
+    grailsVersion: '@info.app.grailsVersion@'
+grails:
+  views:
+    gsp:
+      encoding: UTF-8
+      codecs:
+        expression: html
+        scriptlet: html
+  codegen:
+    defaultPackage: app
+  profile: web
+dataSource:
+  driverClassName: org.h2.Driver
+  username: sa
+  password: ''
+  pooled: true
+  url: jdbc:h2:file:./data/app;DB_CLOSE_ON_EXIT=FALSE
+  # Applications with real data use migrations (Database Migration Plugin)
+  dbCreate: update
+environments:
+  test:
+    dataSource:
+      url: jdbc:h2:mem:testDb;LOCK_TIMEOUT=10000;DB_CLOSE_ON_EXIT=FALSE
+hibernate:
+  cache:
+    queries: false
+    use_second_level_cache: false
+    use_query_cache: false
