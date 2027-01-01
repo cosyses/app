@@ -7,15 +7,18 @@
 #   siteCreateCommand       creates the project in the directory project
 #   sitePackages            packages with their version, as arguments of npm pkg set
 #   siteDemoPath            directory with the demo page
-#   siteDemoScriptPath      directory in the project for the shared script of the demo page
 #   siteCommand             command line tool of the generator, e.g. node_modules/.bin/vitepress
 #   siteDevelopmentCommand  its command for the development server, e.g. dev
 #   siteDevelopmentOptions  options of that command besides --host and --port
-#   siteBuildPath           directory the build writes, relative to that of the website
+#   siteBuildPath           directory the build writes, relative to that of the website (with siteSourceOption: the project)
 #   siteHostNote            which host names the development server answers, for the help
 #   frameworkName           default name of the service, e.g. vitepress
 #   frameworkPort           default HTTP port
 # and optionally:
+#   siteDemoScriptPath      directory in the project for the shared script of the demo page, default: it has its own
+#   siteBuildCommand        its command for the build, default: build
+#   siteSourceOption        option for the directory of the website, if it is not an argument after the command
+#   siteHostOption          option for the address of the development server, default: --host 0.0.0.0
 #   siteDemoRemove          files of a new project the demo replaces, separated by spaces
 
 scriptFileName="${BASH_SOURCE[0]}"
@@ -62,7 +65,7 @@ if [[ -z "${cosysesPath}" ]]; then
   exit 1
 fi
 
-for siteSetting in siteTitle siteNodeVersion siteCreateCommand sitePackages siteDemoPath siteDemoScriptPath siteCommand siteDevelopmentCommand siteBuildPath siteHostNote frameworkName frameworkPort; do
+for siteSetting in siteTitle siteNodeVersion siteCreateCommand sitePackages siteDemoPath siteCommand siteDevelopmentCommand siteBuildPath siteHostNote frameworkName frameworkPort; do
   if [[ -z "${!siteSetting}" ]]; then
     >&2 echo "No ${siteSetting} specified!"
     echo ""
@@ -104,7 +107,9 @@ if [[ "${demo}" == "yes" ]]; then
     createCommand+=" && (cd project && rm -r ${siteDemoRemove})"
   fi
   createCommand+=" && cp -r $(printf '%q' "${siteDemoPath}")/. project/"
-  createCommand+=" && cp $(printf '%q' "${cosysesPath}/Node.js/demo/browser/notes.ts") project/${siteDemoScriptPath}/"
+  if [[ -n "${siteDemoScriptPath}" ]]; then
+    createCommand+=" && cp $(printf '%q' "${cosysesPath}/Node.js/demo/browser/notes.ts") project/${siteDemoScriptPath}/"
+  fi
 fi
 createCommand+=" && cd project && npm pkg set name=${frameworkName} ${sitePackages}"
 
@@ -125,12 +130,24 @@ createEnvFile
 # Read by the configuration of new VitePress projects
 setEnvValue ALLOWED_HOSTS "${hostName}"
 
+sourceArgument=$(printf '%q' "${sourcePath}")
+filesPath="${sourcePath}/${siteBuildPath}"
+if [[ -n "${siteSourceOption}" ]]; then
+  filesPath="${siteBuildPath}"
+  # Without the option the configuration of the project decides
+  if [[ "${sourcePath}" == "." ]]; then
+    sourceArgument=
+  else
+    sourceArgument="${siteSourceOption}=${sourceArgument}"
+  fi
+fi
+
 if [[ "${mode}" == "production" ]]; then
   echo "Building website"
-  runInApp "${siteCommand}" build "${sourcePath}"
-  serviceCommand="exec sirv $(printf '%q' "${sourcePath}/${siteBuildPath}") --etag --host 0.0.0.0 --port ${port}"
+  runInApp bash -c "${siteCommand} ${siteBuildCommand:-build} ${sourceArgument}"
+  serviceCommand="exec sirv $(printf '%q' "${filesPath}") --etag --host 0.0.0.0 --port ${port}"
 else
-  serviceCommand="exec ${siteCommand} ${siteDevelopmentCommand} $(printf '%q' "${sourcePath}") --host 0.0.0.0 --port ${port} ${siteDevelopmentOptions}"
+  serviceCommand="exec ${siteCommand} ${siteDevelopmentCommand} ${sourceArgument} ${siteHostOption---host 0.0.0.0} --port ${port} ${siteDevelopmentOptions}"
 fi
 
 createService "${serviceCommand}" \
