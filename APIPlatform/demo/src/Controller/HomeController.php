@@ -30,7 +30,7 @@ class HomeController extends AbstractController
         $platform = $this->entityManager->getConnection()->getDatabasePlatform();
 
         return $this->render('home.html.twig', [
-            'version' => ltrim((string) InstalledVersions::getPrettyVersion('api-platform/symfony'), 'v'),
+            'version' => ltrim((string) InstalledVersions::getPrettyVersion(InstalledVersions::isInstalled('api-platform/core') ? 'api-platform/core' : 'api-platform/symfony'), 'v'),
             'symfony' => \Symfony\Component\HttpKernel\Kernel::VERSION,
             'php' => \PHP_VERSION,
             'database' => $platform instanceof PostgreSQLPlatform ? 'PostgreSQL' : 'SQLite',
