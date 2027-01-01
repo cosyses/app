@@ -29,7 +29,7 @@ usage: ${scriptFileName} options
 
 Creates a project with ${serverTitle} in a directory, or takes over the project the directory already has (with a
 requirements.txt). Installs its packages into the environment .venv of the project, writes its settings to .env and runs
-it as a service with ${serverRunner}. Python has to be installed (cosyses Python 3.14).
+it as a service with ${serverRunner}. Python has to be installed (cosyses Python ${frameworkPythonVersion:-3.14}).
 
 The variables in .env are exported to the application (the file is read by bash), with a database host DATABASE_URL
 (postgresql://user:password@host:port/name).
@@ -112,6 +112,7 @@ cosyses \
   --appPath "${appPath}" \
   --projectFile requirements.txt \
   --createCommand "${createCommand}" \
+  --installCommand "$(pythonInstallCommand)" \
   --user "${user}"
 
 createEnvFile

@@ -5,6 +5,8 @@
 #   frameworkName  default name of the service, the database and its user, e.g. django
 #   frameworkPort  default HTTP port
 #   frameworkOutdated  optional, name and version of a framework that gets no security fixes anymore, for a warning
+#   frameworkPythonVersion  optional, the only version of Python a framework is used with, if it does not work with newer
+#                           ones, e.g. 3.13
 # and defines usage(). Sets userHome (see user-home.sh) and envFile.
 
 if [[ -z "${cosysesPath}" ]]; then
@@ -170,16 +172,33 @@ runWithEnv()
 }
 
 # Prints the command of the newest Python installed, python3 may be the older one of the distribution. Fails if it is
-# older than the version
+# older than the version. With frameworkPythonVersion only that one is used
 newestPython()
 {
   local command
+  if [[ -n "${frameworkPythonVersion}" ]]; then
+    if [[ ! -x "$(command -v "python${frameworkPythonVersion}")" ]]; then
+      >&2 echo "Python ${frameworkPythonVersion} is needed, newer versions do not work. Install it first (cosyses Python ${frameworkPythonVersion})"
+      return 1
+    fi
+    echo "python${frameworkPythonVersion}"
+    return 0
+  fi
   command=$(compgen -c python3. | grep -E '^python3\.[0-9]+$' | sort -Vu | tail -n 1 || true)
   if [[ -z "${command}" ]] || [[ "$(printf '%s\n' "${1}" "${command#python}" | sort -V | head -n 1)" != "${1}" ]]; then
     >&2 echo "Python ${1} or newer is needed, install it first (e.g. cosyses Python 3.14)"
     return 1
   fi
   echo "${command}"
+}
+
+# Prints the command that installs the packages of a Python project, for create-project.sh: with frameworkPythonVersion
+# instead of the newest Python, otherwise nothing (create-project.sh has its own command then)
+pythonInstallCommand()
+{
+  if [[ -n "${frameworkPythonVersion}" ]]; then
+    echo "if [[ ! -x .venv/bin/python ]]; then python${frameworkPythonVersion} -m venv .venv; fi; .venv/bin/python -m pip install --disable-pip-version-check -r requirements.txt"
+  fi
 }
 
 # Fails if there is no Node.js of the version or newer

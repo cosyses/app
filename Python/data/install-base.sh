@@ -15,6 +15,9 @@
 #   dataAppFile           file with the application, default: app.py
 #   dataRuntime           what else has to be installed, for the usage text
 #   dataOrigin            yes: has the option --origin
+#   dataOptions           usage text of further options, which the functions can use
+#   dataProjectSuffix     suffix of the directory project, if an older version needs other files, e.g. -0.6
+#   dataDemoSuffix        the same for the directory demo
 #   checkRuntime          function that fails if something is missing
 #   writeSettings         function that writes further settings with setEnvValue, can use the options and origin
 # The directory of the framework has the app.py of a new project in project/ and the files of the demo application in
@@ -33,7 +36,7 @@ usage: ${scriptFileName} options
 
 Creates a ${dataFramework} project in a directory, or takes over the project the directory already has (with a
 requirements.txt and the application in ${dataAppFile:-app.py}). Installs its packages into the environment .venv of the
-project, writes its settings to .env and runs it as a service. Python has to be installed (cosyses Python 3.14)${dataRuntime:+,
+project, writes its settings to .env and runs it as a service. Python has to be installed (cosyses Python ${frameworkPythonVersion:-3.14})${dataRuntime:+,
 also ${dataRuntime}}.
 
 The variables in .env are exported to the application (the file is read by bash), with a database host DATABASE_URL
@@ -50,7 +53,8 @@ OPTIONS:
   --port              HTTP port, default: ${dataPort}${dataOrigin:+
   --origin            Address of the application in the browser. Needed if a server in front of the application offers it
                       with HTTPS or another port, e.g. https://www.example.com, default: http:// and the host name (with
-                      the port for localhost)}
+                      the port for localhost)}${dataOptions:+
+${dataOptions}}
   --databaseHost      PostgreSQL host, default: none
   --databasePort      PostgreSQL port, default: 5432
   --databaseName      Database name, default: ${frameworkName}
@@ -112,9 +116,9 @@ fi
 createCommand="mkdir project && cp $(printf '%q' "${cosysesPath}/Python/project/.gitignore") project/"
 if [[ "${demo}" == "yes" ]]; then
   createCommand+=" && cp $(printf '%q' "${cosysesPath}/Python/demo/database.py") $(printf '%q' "${cosysesPath}/Python/demo/requirements.txt") project/"
-  createCommand+=" && cp -r $(printf '%q' "${cosysesPath}/${dataFramework}/demo")/. project/"
+  createCommand+=" && cp -r $(printf '%q' "${cosysesPath}/${dataFramework}/demo${dataDemoSuffix}")/. project/"
 else
-  createCommand+=" && cp -r $(printf '%q' "${cosysesPath}/${dataFramework}/project")/. project/"
+  createCommand+=" && cp -r $(printf '%q' "${cosysesPath}/${dataFramework}/project${dataProjectSuffix}")/. project/"
 fi
 createCommand+=" && printf '${dataPackage}~=${dataVersion}.0\n${dataRequirements}' >> project/requirements.txt"
 
@@ -124,6 +128,7 @@ cosyses \
   --appPath "${appPath}" \
   --projectFile requirements.txt \
   --createCommand "${createCommand}" \
+  --installCommand "$(pythonInstallCommand)" \
   --user "${user}"
 
 createEnvFile
