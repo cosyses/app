@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' ws:"
+    />
+    <title>Electron demo</title>
+  </head>
+  <body>
+    <h1>Electron demo</h1>
+    <dl>
+      <dt>Electron</dt>
+      <dd id="electron"></dd>
+      <dt>Chromium</dt>
+      <dd id="chrome"></dd>
+      <dt>Node.js</dt>
+      <dd id="node"></dd>
+      <dt>Storage</dt>
+      <dd>File of the user</dd>
+    </dl>
+    <h2>Notes</h2>
+    <form id="form">
+      <label for="text">Note</label>
+      <input id="text" name="text" maxlength="200" />
+      <button>Add</button>
+    </form>
+    <p id="empty" hidden>No notes yet.</p>
+    <ul id="notes"></ul>
+    <script type="module" src="/src/renderer.ts"></script>
+  </body>
+</html>
