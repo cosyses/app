@@ -84,6 +84,10 @@ createCommand="mkdir project && cp $(printf '%q' "${cosysesPath}/Python/project/
 if [[ "${demo}" == "yes" ]]; then
   createCommand+=" && cp -r $(printf '%q' "${cosysesPath}/Python/demo")/. $(printf '%q' "${cosysesPath}/FastAPI/demo")/. project/"
   createCommand+=" && printf 'python-multipart>=0.0.37\n' >> project/requirements.txt"
+  # The tests of an older version need another package
+  if [[ -n "${fastapiTestPackage}" ]]; then
+    createCommand+=" && printf '%s\n' '-r requirements.txt' $(printf '%q' "${fastapiTestPackage}") > project/requirements-dev.txt"
+  fi
 else
   createCommand+=" && cp -r $(printf '%q' "${cosysesPath}/FastAPI/project")/. project/"
 fi

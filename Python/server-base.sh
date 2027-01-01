@@ -14,6 +14,7 @@
 #   frameworkPort             default HTTP port
 # and optionally:
 #   serverDemoPackages        array with further lines for the demo application
+#   serverDemoTestPackage     line with the package the tests of the demo need, if an older version needs another one
 #   serverModuleNote          what an existing project needs, for the help
 
 scriptFileName="${BASH_SOURCE[0]}"
@@ -100,6 +101,9 @@ packages=( "${serverPackages[@]}" )
 createCommand="mkdir project && cp $(printf '%q' "${cosysesPath}/Python/project/.gitignore") project/"
 if [[ "${demo}" == "yes" ]]; then
   createCommand+=" && cp -r $(printf '%q' "${cosysesPath}/Python/demo")/. $(printf '%q' "${serverPath}/demo")/. project/"
+  if [[ -n "${serverDemoTestPackage}" ]]; then
+    createCommand+=" && printf '%s\n' '-r requirements.txt' $(printf '%q' "${serverDemoTestPackage}") > project/requirements-dev.txt"
+  fi
   packages+=( "${serverDemoPackages[@]}" )
 else
   createCommand+=" && cp -r $(printf '%q' "${serverPath}/project")/. project/"
