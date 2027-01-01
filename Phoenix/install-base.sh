@@ -1,5 +1,17 @@
 #!/bin/bash -e
 
+# Creates and runs a Phoenix project. Sourced by the version specific install.sh of Phoenix, which sets phoenixVersion and
+# phoenixElixirVersion, and by those of frameworks that are installed into a Phoenix project (e.g. Ash/install-base.sh),
+# which also set:
+#   phoenixFramework     name of the framework, e.g. Ash
+#   frameworkName        default name of the service, the database and its user, e.g. ash
+#   phoenixSetup         function that prints the commands, separated by &&, which add the framework to the new project.
+#                        They run in its directory, $1 is postgres or sqlite3
+#   phoenixDemoSetup     the same for the demo application, after its files were copied
+# They do not have the demo with LiveView (--live).
+phoenixFramework="${phoenixFramework:-Phoenix}"
+frameworkName="${frameworkName:-phoenix}"
+
 scriptFileName="${BASH_SOURCE[0]}"
 if [[ -L "${scriptFileName}" ]] && [[ -x "$(command -v readlink)" ]]; then
   scriptFileName=$(readlink -f "${scriptFileName}")
@@ -11,8 +23,8 @@ cat >&2 << EOF
 
 usage: ${scriptFileName} options
 
-Creates a Phoenix project (with LiveView, the default of Phoenix) in a directory, or takes over the project the directory
-already has. Fetches its packages, writes its settings to .env, compiles it, migrates the database, builds the assets and
+Creates a ${phoenixFramework} project (Phoenix with LiveView, its default) in a directory, or takes over the project the
+directory already has. Fetches its packages, writes its settings to .env, compiles it, migrates the database, builds the assets and
 runs it as a service with mix phx.server. Elixir has to be installed (cosyses Erlang 29.2 and cosyses Elixir 1.20); with
 a database host, the PostgreSQL database and its user have to exist.
 
@@ -32,16 +44,16 @@ OPTIONS:
                       requests with HTTP and writes links with HTTPS. Only in production, default: no
   --databaseHost      PostgreSQL host, default: none (a new project uses SQLite in its directory)
   --databasePort      PostgreSQL port, default: 5432
-  --databaseName      Database name, default: phoenix
-  --databaseUser      Database user, default: phoenix
+  --databaseName      Database name, default: ${frameworkName}
+  --databaseUser      Database user, default: ${frameworkName}
   --databasePassword  Database password
   --demo              Create a new project with a demo start page and a form, without Tailwind CSS (yes/no), default: no
   --live              Build the page of the demo with LiveView, which shows new notes in all open browsers (yes/no),
-                      default: no
-  --serviceName       Name of the service, default: phoenix, "-" for no service
+                      only for Phoenix without a further framework, default: no
+  --serviceName       Name of the service, default: ${frameworkName}, "-" for no service
   --start             Start (or restart) the service now (yes/no), default: yes
 
-Example: ${scriptFileName} --appPath /var/www/phoenix --hostName www.example.com --https yes --databaseHost localhost --databasePassword secret
+Example: ${scriptFileName} --appPath /var/www/${frameworkName} --hostName www.example.com --https yes --databaseHost localhost --databasePassword secret
 EOF
 }
 
@@ -75,12 +87,15 @@ serviceName=
 start=
 source "${cosysesPath}/prepare-parameters.sh"
 
-frameworkName="phoenix"
 frameworkPort="4000"
 source "${cosysesPath}/Cosyses/framework.sh"
 
 if [[ -z "${https}" ]]; then
   https="no"
+fi
+if [[ "${live}" == "yes" ]] && [[ "${phoenixFramework}" != "Phoenix" ]]; then
+  >&2 echo "The demo of ${phoenixFramework} has no page with LiveView (--live)"
+  exit 1
 fi
 
 elixirVersion=$(elixir --short-version 2>/dev/null || true)
@@ -116,6 +131,9 @@ if [[ "${demo}" == "yes" ]]; then
   createCommand+=" --no-tailwind"
 fi
 createCommand+=" && rm -rf project/.git"
+if [[ -n "${phoenixSetup}" ]]; then
+  createCommand+=" && (cd project && $("${phoenixSetup}" "${databaseType}"))"
+fi
 createCommand+=" && cat ${projectPath}/prod.exs >> project/config/prod.exs"
 createCommand+=" && cat ${projectPath}/runtime.exs >> project/config/runtime.exs"
 if [[ "${databaseType}" == "postgres" ]]; then
@@ -128,6 +146,9 @@ if [[ "${demo}" == "yes" ]]; then
     createCommand+=" && cp -r ${demoPath}/live/. project/"
   else
     createCommand+=" && cp -r ${demoPath}/page/. project/"
+  fi
+  if [[ -n "${phoenixDemoSetup}" ]]; then
+    createCommand+=" && (cd project && $("${phoenixDemoSetup}" "${databaseType}"))"
   fi
 fi
 
@@ -182,5 +203,5 @@ fi
 
 createService "MIX_ENV=${mixEnv} exec mix phx.server" \
   --environmentFile "${envFile}" \
-  --description "${serviceName} (Phoenix)" \
-  --writtenBy "cosyses Phoenix"
+  --description "${serviceName} (${phoenixFramework})" \
+  --writtenBy "cosyses ${phoenixFramework}"
