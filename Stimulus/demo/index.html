@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Stimulus demo</title>
+  </head>
+  <body data-controller="notes">
+    <h1>Stimulus demo</h1>
+    <dl>
+      <dt>Stimulus</dt>
+      <dd data-notes-target="version"></dd>
+      <dt>Mode</dt>
+      <dd>%MODE%</dd>
+    </dl>
+    <h2>Notes</h2>
+    <form data-action="submit->notes#add:prevent">
+      <label for="text">Note</label>
+      <input id="text" data-notes-target="text" type="text" maxlength="200" required />
+      <button>Add</button>
+    </form>
+    <ul data-notes-target="list"></ul>
+    <template data-notes-target="item">
+      <li><span></span> <time></time></li>
+    </template>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
