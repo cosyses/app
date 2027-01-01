@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="viewport-fit=cover, width=device-width, initial-scale=1.0"
+    />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' ws:"
+    />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Capacitor demo</title>
+  </head>
+  <body>
+    <ion-app>
+      <ion-header>
+        <ion-toolbar>
+          <ion-title><h1>Capacitor demo</h1></ion-title>
+        </ion-toolbar>
+      </ion-header>
+      <ion-content class="ion-padding">
+        <dl>
+          <dt>Capacitor</dt>
+          <dd id="capacitor"></dd>
+          <dt>Platform</dt>
+          <dd id="platform"></dd>
+          <dt>Storage</dt>
+          <dd>Storage of the device</dd>
+        </dl>
+        <h2>Notes</h2>
+        <form id="form">
+          <ion-input
+            id="text"
+            label="Note"
+            label-placement="stacked"
+            fill="outline"
+            maxlength="200"
+          ></ion-input>
+          <ion-button type="submit" expand="block">Add</ion-button>
+        </form>
+        <p id="empty" hidden>No notes yet.</p>
+        <ion-list id="notes"></ion-list>
+      </ion-content>
+    </ion-app>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
