@@ -92,8 +92,15 @@ requireNode "${adonisNodeVersion}"
 install-package make
 install-package python3
 
-createCommand="npx --yes create-adonisjs@3 project --kit=hypermedia --pkg=npm --skip-migrations < /dev/null"
-createCommand+=" && bash $(printf '%q' "${cosysesPath}/AdonisJS/prepare-project.sh") project ${demo}"
+# AdonisJS 6 has its own generator and project files
+if [[ "${adonisVersion%%.*}" -ge 7 ]]; then
+  createCommand="npx --yes create-adonisjs@3 project --kit=hypermedia --pkg=npm --skip-migrations < /dev/null"
+  prepareScript="prepare-project.sh"
+else
+  createCommand="npx --yes create-adonisjs@2 project --kit=web --db=sqlite --auth-guard=session --pkg=npm < /dev/null"
+  prepareScript="prepare-project-6.sh"
+fi
+createCommand+=" && bash $(printf '%q' "${cosysesPath}/AdonisJS/${prepareScript}") project ${demo}"
 createCommand+=" && cd project && npm pkg set name=${frameworkName} 'dependencies[@adonisjs/core]=~${adonisVersion}.0' 'dependencies.pg=^8.23.0'"
 
 cosyses \
