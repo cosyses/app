@@ -28,7 +28,7 @@ downloadGenerator()
 # version specific install.sh sets:
 #   javaProjectChanges  list with a path in the project, a space and the expression for sed -E in each entry. Files that
 #                       a project does not have are left out
-#   jakartaVersion      10 for a server with this version of Jakarta EE
+#   jakartaVersion      10 or 9.1 for a server with this version of Jakarta EE
 projectChanges()
 {
   local change changes=("${javaProjectChanges[@]}")
@@ -37,6 +37,14 @@ projectChanges()
       "pom.xml s,^( *<version>)11\.0\.0</version>,\110.0.0</version>,"
       "src/main/webapp/WEB-INF/web.xml s/web-app_6_1/web-app_6_0/; s/version=\"6\.1\"/version=\"6.0\"/"
       "src/main/webapp/WEB-INF/beans.xml s/version=\"4\.1\"/version=\"4.0\"/"
+      "src/main/resources/META-INF/persistence.xml s/version=\"3\.2\"/version=\"3.0\"/"
+    )
+  fi
+  if [[ "${jakartaVersion}" == "9.1" ]]; then
+    changes+=(
+      "pom.xml s,^( *<version>)11\.0\.0</version>,\19.1.0</version>,"
+      "src/main/webapp/WEB-INF/web.xml s/web-app_6_1/web-app_5_0/; s/version=\"6\.1\"/version=\"5.0\"/"
+      "src/main/webapp/WEB-INF/beans.xml s/beans_4_1/beans_3_0/; s/version=\"4\.1\"/version=\"3.0\"/"
       "src/main/resources/META-INF/persistence.xml s/version=\"3\.2\"/version=\"3.0\"/"
     )
   fi
@@ -52,10 +60,14 @@ propertyValue()
 }
 
 # Escapes a value for a properties file of Spring: the backslash, and ${ which Spring would replace. Spring 5 has
-# no escape character for it, so the $ comes from the default value of a placeholder that does not exist. Grails 6 replaces
-# twice (springEscapes="placeholder-twice"), so the placeholder is protected the same way
+# no escape character for it (springEscapes="placeholder"), so the $ comes from the default value of a placeholder that does
+# not exist. Grails 6 replaces twice (springEscapes="placeholder-twice"), so the placeholder is protected the same way
 springValue()
 {
+  if [[ "${springEscapes}" == "placeholder" ]]; then
+    jq -rn --arg value "${1}" '$value | gsub("\\\\"; "\\\\") | gsub("\\$\\{"; "${cosyses.none:$}{")'
+    return
+  fi
   if [[ "${springEscapes}" == "placeholder-twice" ]]; then
     jq -rn --arg value "${1}" '$value | gsub("\\\\"; "\\\\") | gsub("\\$\\{"; "${cosyses.none:$}{cosyses.none:$}{")'
     return
