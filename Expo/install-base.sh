@@ -88,12 +88,12 @@ fi
 requireNode 22.13
 if [[ "${target}" != "-" ]]; then
   # React Native compiles with exactly this version
-  androidJavaHome=$(find /usr/lib/jvm -mindepth 1 -maxdepth 1 -type d -name "java-17-openjdk*" 2>/dev/null | head -n 1)
-  if [[ ! -x "${androidJavaHome:-none}/bin/javac" ]]; then
-    >&2 echo "React Native needs Java 17, install it first (cosyses Java 17)"
-    exit 1
+  requireAndroidJava 17
+  # An older version sets its own packages
+  if [[ -z "${expoAndroidPackages[*]}" ]]; then
+    expoAndroidPackages=( "platforms;android-37.0" "build-tools;36.0.0" "build-tools;37.0.0" )
   fi
-  requireAndroid "platforms;android-37.0" "build-tools;36.0.0" "build-tools;37.0.0" "ndk;${expoNdkVersion}" "cmake;3.22.1"
+  requireAndroid "${expoAndroidPackages[@]}" "ndk;${expoNdkVersion}" "cmake;3.22.1"
 fi
 
 export EXPO_NO_TELEMETRY=1
@@ -122,6 +122,8 @@ cosyses \
   --createCommand "${createCommand}" \
   --user "${user}"
 
+warnAboutOutdated
+
 if [[ "${target}" == "-" ]]; then
   exit 0
 fi
@@ -133,7 +135,6 @@ runInApp env CI=1 npx --no-install expo prebuild --platform android --no-install
 # shellcheck disable=SC2034
 androidApkVariant="release"
 if [[ -n "${architectures}" ]]; then
-  buildAndroid android "-PreactNativeArchitectures=${architectures}"
-else
-  buildAndroid android
+  expoBuildOptions+=( "-PreactNativeArchitectures=${architectures}" )
 fi
+buildAndroid android "${expoBuildOptions[@]}"
