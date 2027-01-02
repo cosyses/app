@@ -33,9 +33,9 @@ OPTIONS:
   --databaseName        Database name (the file with sqlite), default: laravel
   --databaseUser        Database user (not with sqlite)
   --databasePassword    Database password (not with sqlite)
-  --cacheStore          Cache store (database, file, redis, ...), default: database
-  --sessionDriver       Session driver (database, file, redis, ...), default: database
-  --queueConnection     Queue connection (database, sync, redis, ...), default: database
+  --cacheStore          Cache store (database, file, redis, ...), default: database, file before Laravel 11
+  --sessionDriver       Session driver (database, file, redis, ...), default: database, file before Laravel 11
+  --queueConnection     Queue connection (database, sync, redis, ...), default: database, sync before Laravel 11
   --redisHost           Host of Redis or Valkey, default: 127.0.0.1
   --redisPort           Port of Redis or Valkey, default: 6379
   --mailMailer          Mailer (log, smtp, ...), default: log
@@ -110,6 +110,16 @@ if [[ -z "${laravelMajorVersion}" ]]; then
   exit 1
 fi
 
+# Laravel 11 introduced the tables for cache, sessions and queue in every new project and renamed the setting of the cache
+defaultStore="database"
+defaultQueue="database"
+cacheKey="CACHE_STORE"
+if [[ "${laravelMajorVersion}" -lt 11 ]]; then
+  defaultStore="file"
+  defaultQueue="sync"
+  cacheKey="CACHE_DRIVER"
+fi
+
 if [[ -z "${appName}" ]]; then
   appName="Laravel"
 fi
@@ -161,15 +171,15 @@ if [[ "${databaseConnection}" != "sqlite" ]]; then
 fi
 
 if [[ -z "${cacheStore}" ]]; then
-  cacheStore="database"
+  cacheStore="${defaultStore}"
 fi
 
 if [[ -z "${sessionDriver}" ]]; then
-  sessionDriver="database"
+  sessionDriver="${defaultStore}"
 fi
 
 if [[ -z "${queueConnection}" ]]; then
-  queueConnection="database"
+  queueConnection="${defaultQueue}"
 fi
 
 if [[ -z "${redisHost}" ]]; then
@@ -310,7 +320,7 @@ else
   setEnvValue "${envFile}" DB_USERNAME "${databaseUser}"
   setEnvValue "${envFile}" DB_PASSWORD "${databasePassword}"
 fi
-setEnvValue "${envFile}" CACHE_STORE "${cacheStore}"
+setEnvValue "${envFile}" "${cacheKey}" "${cacheStore}"
 setEnvValue "${envFile}" SESSION_DRIVER "${sessionDriver}"
 setEnvValue "${envFile}" QUEUE_CONNECTION "${queueConnection}"
 setEnvValue "${envFile}" REDIS_CLIENT phpredis
