@@ -250,15 +250,21 @@ waitForDatabase()
   return 1
 }
 
+# Prints the warning about a framework without security fixes. Only needed by routines without createService, at the end
+# of the installation, where it is not overlooked
+warnAboutOutdated()
+{
+  if [[ -n "${frameworkOutdated}" ]]; then
+    >&2 echo "Warning: ${frameworkOutdated} gets no security fixes anymore and has known vulnerabilities. Use it only for projects that can not be updated yet!"
+  fi
+}
+
 # Creates (and starts) the service with the command, further arguments are passed on to service.sh
 createService()
 {
   local command="${1}"
   shift
-  # At the end of the installation, where it is not overlooked
-  if [[ -n "${frameworkOutdated}" ]]; then
-    >&2 echo "Warning: ${frameworkOutdated} gets no security fixes anymore and has known vulnerabilities. Use it only for projects that can not be updated yet!"
-  fi
+  warnAboutOutdated
   if [[ "${serviceName}" == "-" ]]; then
     return 0
   fi
