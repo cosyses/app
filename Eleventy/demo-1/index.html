@@ -1,0 +1,22 @@
+---
+layout: layout.html
+title: Eleventy demo
+---
+<h1>Eleventy demo</h1>
+<dl>
+  <dt>Eleventy</dt>
+  <dd>{{ eleventy.version }}</dd>
+  <dt>Mode</dt>
+  <dd>{{ mode }}</dd>
+</dl>
+<h2>Notes</h2>
+<form id="form">
+  <label for="text">Note</label>
+  <input id="text" type="text" maxlength="200" required />
+  <button>Add</button>
+</form>
+<ul id="notes"></ul>
+<template id="note">
+  <li><span></span> <time></time></li>
+</template>
+<script type="module" src="/js/notes.js"></script>
