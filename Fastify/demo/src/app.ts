@@ -1,5 +1,5 @@
 import formbody from '@fastify/formbody';
-import fastify from 'fastify';
+import { fastify } from 'fastify';
 import { addNote, databaseName, latestNotes } from './notes.ts';
 import { renderPage } from './page.ts';
 import { isSameOrigin } from './same-origin.ts';
