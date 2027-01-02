@@ -22,6 +22,7 @@
 #   phpPort (variable)     default HTTP port, default: 8080
 #   phpFrameworkNewestPhpVersion (variable)  newest PHP version an older framework runs with, e.g. 8.4
 #   phpDemoPath (variable) directory with the demo application of an older version, default: demo
+#   phpDemoChanges (variable)  directory with the files of the demo application another version needs, added after it
 #   frameworkOutdated (variable)  see Cosyses/framework.sh. Composer refuses versions with known vulnerabilities, it only
 #                          creates a new project with them if this is set
 # The files in demo/ in the directory of the framework are added to a new project with the demo application.
@@ -174,6 +175,9 @@ cosyses \
 createCommand=$(createProjectCommand)
 if [[ "${demo}" == "yes" ]]; then
   createCommand+=" && cp -r $(printf '%q' "${cosysesPath}/${phpFramework}/${phpDemoPath:-demo}")/. project/"
+  if [[ -n "${phpDemoChanges}" ]]; then
+    createCommand+=" && cp -r $(printf '%q' "${cosysesPath}/${phpFramework}/${phpDemoChanges}")/. project/"
+  fi
 fi
 if [[ -n "${frameworkOutdated}" ]]; then
   createCommand="export COMPOSER_NO_SECURITY_BLOCKING=1 && ${createCommand}"
