@@ -112,6 +112,9 @@ if [[ "${databaseType}" == "postgresql" ]]; then
     # Its name before Rails 8.1
     createCommand+=" && sed -i 's/^  max_connections:/  pool:/' project/config/database.yml"
   fi
+else
+  # Without Solid Cache and the others the file for the production mode is only a comment
+  createCommand+=" && sed -i 's,^  # database: path/to/persistent/storage/production.sqlite3$,  database: storage/production.sqlite3,' project/config/database.yml"
 fi
 if [[ "${demo}" == "yes" ]]; then
   createCommand+=" && cp -r $(printf '%q' "${cosysesPath}/Rails/demo")/. project/"
