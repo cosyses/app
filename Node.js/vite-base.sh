@@ -13,6 +13,9 @@
 #   viteRemove       files of the template a new project does not need, separated by spaces
 #   viteCreateVersion  version of create-vite, if the newest template does not accept the version of the framework,
 #                      default: 9
+#   viteHostsConfig    "yes" if the Vite of the template does not read the variable with the host names, a new project
+#                      passes it on in vite.config.ts then
+#   viteCommand        command that changes the files of a new project at the end, runs in its directory
 
 scriptFileName="${BASH_SOURCE[0]}"
 if [[ -L "${scriptFileName}" ]] && [[ -x "$(command -v readlink)" ]]; then
@@ -99,6 +102,12 @@ if [[ "${demo}" == "yes" ]]; then
   createCommand+=" && cp $(printf '%q' "${cosysesPath}/Node.js/demo/browser/notes.ts") project/src/"
   createCommand+=" && cp $(printf '%q' "${cosysesPath}/Node.js/demo/browser/style.css") project/${viteStyleFile}"
   createCommand+=" && cp -r $(printf '%q' "${viteDemoPath}")/. project/"
+fi
+if [[ "${viteHostsConfig}" == "yes" ]]; then
+  createCommand+=" && bash $(printf '%q' "${cosysesPath}/Node.js/vite/allowed-hosts.sh") project/vite.config.ts"
+fi
+if [[ -n "${viteCommand}" ]]; then
+  createCommand+=" && (cd project && ${viteCommand})"
 fi
 createCommand+=" && cd project && npm pkg set name=${frameworkName} ${vitePackages}"
 
