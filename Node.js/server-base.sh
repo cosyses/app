@@ -10,6 +10,7 @@
 #   frameworkName      default name of the service, the database and its user, e.g. express
 # and optionally:
 #   serverDemoPackages  further packages of the demo application, as arguments of npm pkg set
+#   serverDemoChanges   directory with the files of the demo application another version of the framework needs
 
 scriptFileName="${BASH_SOURCE[0]}"
 if [[ -L "${scriptFileName}" ]] && [[ -x "$(command -v readlink)" ]]; then
@@ -109,6 +110,9 @@ createCommand+=" && cp -r $(printf '%q' "${serverPath}/project")/. project/"
 if [[ "${demo}" == "yes" ]]; then
   createCommand+=" && cp $(printf '%q' "${cosysesPath}/Node.js/demo/server")/*.ts $(printf '%q' "${cosysesPath}/Node.js/demo/html")/*.ts project/src/"
   createCommand+=" && cp -r $(printf '%q' "${serverPath}/demo")/. project/"
+  if [[ -n "${serverDemoChanges}" ]]; then
+    createCommand+=" && cp -r $(printf '%q' "${serverDemoChanges}")/. project/"
+  fi
 fi
 createCommand+=" && cd project && ${serverPackageSet} name=${frameworkName}-app ${serverPackages}"
 if [[ "${demo}" == "yes" ]]; then
