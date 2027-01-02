@@ -100,6 +100,9 @@ if [[ "${demo}" == "yes" ]]; then
     # The older types of the generator do not know the SQLite module of Node.js
     createCommand+=" 'devDependencies[@types/node]=^22.13.0'"
   fi
+  if [[ -n "${nestTypeScriptVersion}" ]]; then
+    createCommand+=" 'devDependencies.typescript=~${nestTypeScriptVersion}.0'"
+  fi
 fi
 
 cosyses \
