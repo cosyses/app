@@ -120,6 +120,8 @@ cosyses \
   --createCommand "${createCommand}" \
   --user "${user}"
 
+warnAboutOutdated
+
 case "${target}" in
   -)
     exit 0
