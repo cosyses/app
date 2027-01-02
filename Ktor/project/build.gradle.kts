@@ -1,10 +1,12 @@
+val ktorVersion = "3.6.3"
+
 plugins {
     kotlin("jvm") version "2.5.0"
     application
 }
 
 dependencies {
-    implementation(platform("io.ktor:ktor-bom:3.6.3"))
+    implementation(platform("io.ktor:ktor-bom:$ktorVersion"))
     implementation("io.ktor:ktor-server-netty")
     implementation("io.ktor:ktor-server-config-yaml")
     implementation("ch.qos.logback:logback-classic:1.5.37")
