@@ -16,7 +16,7 @@ vendor/bundle, writes its settings to .env, migrates the database and runs it wi
 installed (cosyses Ruby 4.0); with a database host the PostgreSQL server has to be running and the database and its user
 have to exist.
 
-A new project comes without hanami-assets (which needs Node.js) and with tests for Minitest. The variables in .env are
+A new project comes without hanami-assets (which needs Node.js) and with tests for $(if [[ "${hanamiVersion%%.*}" -ge 3 ]]; then echo "Minitest"; else echo "RSpec"; fi). The variables in .env are
 exported to the application (the file is read by bash): DATABASE_URL (postgres://user:password@host:port/name) and
 APP_HOSTS (the host names a new project answers to, separated by comma).
 
@@ -92,14 +92,37 @@ fi
 # Hanami itself is installed next to the project only to create it, the gems of the project go to vendor/bundle
 createCommand="export GEM_HOME=\"\${PWD}/gems\" BUNDLE_PATH=vendor/bundle"
 createCommand+=" && gem install hanami --version '~> ${hanamiVersion}.0' --no-document"
-createCommand+=" && gems/bin/hanami new project --name=main --database=${databaseType} --test=minitest --skip-assets --skip-mailer --skip-git"
+if [[ "${hanamiVersion%%.*}" -ge 3 ]]; then
+  createCommand+=" && gems/bin/hanami new project --name=main --database=${databaseType} --test=minitest --skip-assets --skip-mailer --skip-git"
+else
+  # Names the application like the directory, and has tests for RSpec only
+  createCommand+=" && gems/bin/hanami new main --database=${databaseType} --skip-assets --skip-install && mv main project"
+  # The gems of the new project would be those of the newest Hanami 2. Hanami 2.2 only works with Bundler 2, newer
+  # versions of Bundler change to the one in Gemfile.lock on their own
+  createCommand+=" && sed -i -E -e 's/^gem \"hanami\", .*/gem \"hanami\", \"~> 2.2.1\"/' -e 's/^( *gem \"hanami-[a-z]+\", \"~> 2\.2)\"/\1.0\"/' project/Gemfile"
+  # With Tilt 2.10 Hanami 2.2 uses another class for its templates, which does not escape the values in them
+  createCommand+=" && printf '\n# Newer versions turn off the escaping of values in templates, so visitors could add scripts to pages\ngem \"tilt\", \"~> 2.6.1\"\n' >> project/Gemfile"
+  createCommand+=" && gem install bundler --version 2.7.2 --no-document"
+  createCommand+=" && (cd project && bundle _2.7.2_ install && bundle _2.7.2_ exec hanami install)"
+fi
 createCommand+=" && cp -r $(printf '%q' "${cosysesPath}/Hanami/project")/. project/"
+# The newest version for the Rack of the framework
+rackProtectionVersion="4.2"
+if [[ "${hanamiVersion%%.*}" -lt 3 ]]; then
+  createCommand+=" && cp -r $(printf '%q' "${cosysesPath}/Hanami/project-2")/. project/"
+  rackProtectionVersion="3.2"
+fi
 # The .env of Hanami is meant for the repository and everyone can read it, here it gets the password of the database
 createCommand+=" && printf 'DATABASE_URL=sqlite://db/main.sqlite\n' > project/.env && chmod 640 project/.env"
-createCommand+=" && printf '\n# Refuses requests for other host names and forms of other sites\ngem \"rack-protection\", \"~> 4.2\"\n' >> project/Gemfile"
+createCommand+=" && printf '\n# Refuses requests for other host names and forms of other sites\ngem \"rack-protection\", \"~> ${rackProtectionVersion}\"\n' >> project/Gemfile"
 if [[ "${demo}" == "yes" ]]; then
-  createCommand+=" && rm project/test/requests/root_test.rb"
   createCommand+=" && cp -r $(printf '%q' "${cosysesPath}/Hanami/demo")/. project/"
+  if [[ "${hanamiVersion%%.*}" -ge 3 ]]; then
+    createCommand+=" && rm project/test/requests/root_test.rb"
+  else
+    createCommand+=" && rm -r project/test project/spec/requests/root_spec.rb"
+    createCommand+=" && cp -r $(printf '%q' "${cosysesPath}/Hanami/demo-2")/. project/"
+  fi
 fi
 
 cosyses \
