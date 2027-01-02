@@ -95,11 +95,25 @@ languageExtensions=( hibernate-orm-panache )
 if [[ "${language}" == "kotlin" ]]; then
   languageExtensions=( kotlin hibernate-orm-panache-kotlin )
 fi
-for extension in rest-qute rest-jackson hibernate-validator "${languageExtensions[@]}" jdbc-postgresql jdbc-h2; do
+extensions=( rest-qute rest-jackson hibernate-validator "${languageExtensions[@]}" jdbc-postgresql jdbc-h2 )
+for extension in "${extensions[@]}"; do
   starterUrl+="&e=${extension}"
 done
-# jar unpacks the archive, but not the right to execute mvnw
-createCommand="curl -sSf -o project.zip $(printf '%q' "${starterUrl}") && jar xf project.zip && mv app project"
+if [[ -n "${quarkusGeneratorVersion}" ]]; then
+  # code.quarkus.io only has supported versions. The plugin of an older one creates the same project, but needs a Maven,
+  # which comes with a project of the newest version
+  createCommand="curl -sSf -o newest.zip 'https://code.quarkus.io/d?g=newest&a=newest&b=MAVEN&nc=true' && jar xf newest.zip"
+  createCommand+=" && chmod +x newest/mvnw && mkdir create && cd create"
+  # Java takes the home from /etc/passwd, which www-data can not write to
+  createCommand+=" && MAVEN_OPTS=$(printf '%q' "-Duser.home=${userHome}") ../newest/mvnw --batch-mode --quiet"
+  createCommand+=" io.quarkus.platform:quarkus-maven-plugin:${quarkusGeneratorVersion}:create -DprojectGroupId=app -DprojectArtifactId=app"
+  # Without them it takes the newest version
+  createCommand+=" -DplatformGroupId=io.quarkus.platform -DplatformArtifactId=quarkus-bom -DplatformVersion=${quarkusGeneratorVersion}"
+  createCommand+=" -DjavaVersion=${projectJavaVersion} -DnoCode -Dextensions=$(IFS=,; echo "${extensions[*]}") && cd .. && mv create/app project"
+else
+  # jar unpacks the archive, but not the right to execute mvnw
+  createCommand="curl -sSf -o project.zip $(printf '%q' "${starterUrl}") && jar xf project.zip && mv app project"
+fi
 createCommand+=" && chmod +x project/mvnw"
 createCommand+=" && cp -r $(printf '%q' "${cosysesPath}/Quarkus/project")/. project/"
 createCommand+=" && printf '\n/config/application.properties\n/data/\n' >> project/.gitignore"
@@ -110,6 +124,7 @@ if [[ "${demo}" == "yes" ]] && [[ "${language}" == "kotlin" ]]; then
 elif [[ "${demo}" == "yes" ]]; then
   createCommand+=" && cp -r $(printf '%q' "${cosysesPath}/Quarkus/demo")/. project/"
 fi
+createCommand+="$(projectChanges)"
 
 cosyses \
   --applicationName Cosyses \
@@ -120,9 +135,13 @@ cosyses \
   --user "${user}"
 
 # Escapes a value Quarkus shall not change. It replaces ${...}, and only in values with ${ a backslash escapes the next
-# character
+# character. Older versions (quarkusEscapes="dollar") only know \$ as an escaped character, in all values
 quarkusValue()
 {
+  if [[ "${quarkusEscapes}" == "dollar" ]]; then
+    propertyValue "$(jq -rn --arg value "${1}" '$value | gsub("\\$"; "\\$")')"
+    return
+  fi
   propertyValue "$(jq -rn --arg value "${1}" '$value | if contains("${") then gsub("\\\\"; "\\\\") | gsub("\\$\\{"; "\\${") else . end')"
 }
 
