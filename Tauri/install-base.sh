@@ -4,6 +4,10 @@
 #   tauriVersion        e.g. 2.13
 #   tauriRustVersion    oldest Rust version it is built with, e.g. 1.92
 #   tauriCreateVersion  version of create-tauri-app that creates a new project, e.g. 4.7
+# and for an older version, which does not work with the newest crates of Tauri:
+#   tauriCrates               list with the crates and versions of a new project, e.g. tauri-utils@2.1.0
+#   tauriRustEdition          edition of Rust for a new project, if it does not know the one of the template, e.g. 2021
+#   tauriPluginOpenerVersion  version of the plugin for links, which a project without demo has
 
 scriptFileName="${BASH_SOURCE[0]}"
 if [[ -L "${scriptFileName}" ]] && [[ -x "$(command -v readlink)" ]]; then
@@ -122,8 +126,23 @@ if [[ "${demo}" == "yes" ]]; then
   createCommand+=" && cp -r $(printf '%q' "${cosysesPath}/Tauri/demo")/. ."
   createCommand+=" && jq -f $(printf '%q' "${cosysesPath}/Tauri/demo-settings.jq") src-tauri/tauri.conf.json > tauri.conf.json"
   createCommand+=" && mv tauri.conf.json src-tauri/tauri.conf.json"
+elif [[ -n "${tauriPluginOpenerVersion}" ]]; then
+  createCommand+=" && npm pkg set dependencies.@tauri-apps/plugin-opener=~${tauriPluginOpenerVersion}"
+  createCommand+=" && cargo add --quiet --manifest-path src-tauri/Cargo.toml tauri-plugin-opener@~${tauriPluginOpenerVersion}"
+  tauriCrates+=( tauri-plugin@2.0.3 )
+fi
+if [[ -n "${tauriRustEdition}" ]]; then
+  createCommand+=" && sed -i -E 's/^edition = .*/edition = \"${tauriRustEdition}\"/' src-tauri/Cargo.toml"
+fi
+if [[ "${#tauriCrates[@]}" -gt 0 ]]; then
+  # They only fit together, so they can not be changed one after the other: as dependencies of the project they are
+  # selected at once, and stay in Cargo.lock when they are removed from Cargo.toml again
+  createCommand+=" && cargo add --quiet --manifest-path src-tauri/Cargo.toml ${tauriCrates[*]/@/@=}"
 fi
 createCommand+=" && npm install --package-lock-only && cargo generate-lockfile --quiet --manifest-path src-tauri/Cargo.toml"
+if [[ "${#tauriCrates[@]}" -gt 0 ]]; then
+  createCommand+=" && cargo remove --quiet --manifest-path src-tauri/Cargo.toml ${tauriCrates[*]%@*}"
+fi
 
 cosyses \
   --applicationName Cosyses \
@@ -132,6 +151,8 @@ cosyses \
   --projectFile package.json \
   --createCommand "${createCommand}" \
   --user "${user}"
+
+warnAboutOutdated
 
 # Tauri only accepts true and false for CI, other tools also set it to 1
 case "${target}" in
