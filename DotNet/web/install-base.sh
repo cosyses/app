@@ -10,6 +10,8 @@
 #   dotNetPackages     array, packages of a new project with their version, e.g. "Carter 11.0.*"
 #   dotNetGrpc         yes: a second port for gRPC (HTTP/2)
 #   dotNetPage         yes: the demo also gets DotNet/web/demo-page/Page.cs, always with the template webapi
+#   dotNetSuffix       the files in project-<suffix>/ and demo-<suffix>/ replace those of project/ and demo/, for older
+#                      versions of a framework
 #   dotNetDemoCommand  command that changes the demo in the directory project, after its files were copied
 #   frameworkName      default name of the service, the database and its user, e.g. carter
 # The directory of the framework has files of a new project in project/ (if it needs some) or, with the demo, those in
@@ -144,6 +146,9 @@ fi
 createCommand+=" && cp $(printf '%q' "${cosysesPath}/DotNet/web/project/.gitignore") project/"
 if [[ "${demo}" != "yes" ]] && [[ -d "${cosysesPath}/${dotNetDirectory}/project" ]]; then
   createCommand+=" && cp -r $(printf '%q' "${cosysesPath}/${dotNetDirectory}/project")/. project/"
+  if [[ -n "${dotNetSuffix}" ]]; then
+    createCommand+=" && cp -r $(printf '%q' "${cosysesPath}/${dotNetDirectory}/project-${dotNetSuffix}")/. project/"
+  fi
 fi
 for dotNetPackage in "${dotNetPackages[@]}"; do
   createCommand+=" && dotnet add project/${projectName}.csproj package ${dotNetPackage%% *} --version '${dotNetPackage#* }'"
@@ -154,6 +159,9 @@ if [[ "${demo}" == "yes" ]]; then
     demoPath+="/${template}"
   fi
   createCommand+=" && cp -r $(printf '%q' "${cosysesPath}/DotNet/web/demo")/. $(printf '%q' "${demoPath}")/. project/"
+  if [[ -n "${dotNetSuffix}" ]]; then
+    createCommand+=" && cp -r $(printf '%q' "${cosysesPath}/${dotNetDirectory}/demo-${dotNetSuffix}")/. project/"
+  fi
   if [[ "${dotNetPage}" == "yes" ]] || [[ "${template}" == "webapi" ]]; then
     createCommand+=" && cp $(printf '%q' "${cosysesPath}/DotNet/web/demo-page/Page.cs") project/"
   fi
