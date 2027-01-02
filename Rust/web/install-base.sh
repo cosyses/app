@@ -7,6 +7,7 @@
 #   rustFrameworkRustVersion  oldest Rust version a new project is built with, e.g. 1.94
 #   rustPackages              commands with the crates of a new project, separated by &&, e.g. "cargo add axum@0.8"
 #   rustTestPackages          the same for the tests of the demo application
+#   rustDemoCommand           command that changes the files of the demo application, for older versions, default: none
 #   frameworkName             default name of the service, the database and its user, e.g. axum
 #   rustPortVariable          variable of .env with the HTTP port, default: PORT
 #   rustSettings              array of further variables of .env (NAME=value), which are only set if they are missing
@@ -103,6 +104,9 @@ if [[ "${demo}" == "yes" ]]; then
   createCommand+=" && cargo add --quiet chrono@0.4.40 --no-default-features --features clock"
   createCommand+=" && cargo add --quiet minijinja@2 && cargo add --quiet serde@1.0.200 --features derive"
   createCommand+=" && ${rustTestPackages}"
+  if [[ -n "${rustDemoCommand}" ]]; then
+    createCommand+=" && ${rustDemoCommand}"
+  fi
 fi
 createCommand+=" && cargo generate-lockfile"
 
