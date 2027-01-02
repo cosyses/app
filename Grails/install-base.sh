@@ -80,15 +80,21 @@ fi
 
 createCommand="-"
 if [[ ! -f "${appPath}/build.gradle" ]]; then
-  if [[ ! -x "$(command -v gradle)" ]]; then
+  if [[ -n "${grailsGeneratorVersion}" ]]; then
+    createCommand="$(downloadGenerator "https://github.com/grails/grails-forge/releases/download/v${grailsGeneratorVersion}/grails-cli-${grailsGeneratorVersion}.zip" "${grailsGeneratorChecksum}")"
+    generatorPath="grails-cli-${grailsGeneratorVersion}/lib"
+  elif [[ ! -x "$(command -v gradle)" ]]; then
     >&2 echo "A new project needs Gradle, install it first (cosyses Gradle 9.9)"
     exit 1
+  else
+    createCommand="export GRADLE_USER_HOME=$(printf '%q' "${gradleHome}")"
+    createCommand+=" && cp -r $(printf '%q' "${cosysesPath}/Grails/generator") generator"
+    createCommand+=" && (cd generator && gradle --no-daemon --quiet generator)"
+    generatorPath="generator/libs"
   fi
-  createCommand="export GRADLE_USER_HOME=$(printf '%q' "${gradleHome}")"
-  createCommand+=" && cp -r $(printf '%q' "${cosysesPath}/Grails/generator") generator"
-  createCommand+=" && (cd generator && gradle --no-daemon --quiet generator)"
-  createCommand+=" && java -cp 'generator/libs/*' org.grails.forge.cli.Application create-app app.app --jdk=${grailsJavaVersion}"
+  createCommand+=" && java -cp '${generatorPath}/*' org.grails.forge.cli.Application create-app app.app --jdk=${grailsJavaVersion}"
   createCommand+=" && mv app project"
+  createCommand+="$(projectChanges)"
   # The generator only adds one database
   createCommand+=" && sed -i 's/^    runtimeOnly \"com.h2database:h2\"\$/&\\n    runtimeOnly \"org.postgresql:postgresql\"/' project/build.gradle"
   createCommand+=" && printf '\n/config/application.properties\n/data/\n/prodDb*\n/.server/\n' >> project/.gitignore"

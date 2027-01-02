@@ -51,9 +51,15 @@ propertyValue()
   jq -rn --arg value "${1}" '$value | gsub("\\\\"; "\\\\")'
 }
 
-# Escapes a value for a properties file of Spring: the backslash, and ${ which Spring would replace
+# Escapes a value for a properties file of Spring: the backslash, and ${ which Spring would replace. Spring 5 has
+# no escape character for it, so the $ comes from the default value of a placeholder that does not exist. Grails 6 replaces
+# twice (springEscapes="placeholder-twice"), so the placeholder is protected the same way
 springValue()
 {
+  if [[ "${springEscapes}" == "placeholder-twice" ]]; then
+    jq -rn --arg value "${1}" '$value | gsub("\\\\"; "\\\\") | gsub("\\$\\{"; "${cosyses.none:$}{cosyses.none:$}{")'
+    return
+  fi
   jq -rn --arg value "${1}" '$value | gsub("\\\\"; "\\\\") | gsub("\\$\\{"; "\\\\${")'
 }
 
