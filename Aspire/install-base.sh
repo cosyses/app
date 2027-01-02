@@ -1,7 +1,8 @@
 #!/bin/bash -e
 
 # Creates and runs an application with Aspire. Sourced by the version specific install.sh (e.g.
-# Aspire/17.0/Ubuntu/install.sh), which sets aspireVersion and aspireDotNetVersion (of a new project) before
+# Aspire/17.0/Ubuntu/install.sh), which sets aspireVersion and aspireDotNetVersion (of a new project) before, and
+# aspireCli="no" for versions before the Aspire CLI, which get the files in project-<version>/, too
 
 scriptFileName="${BASH_SOURCE[0]}"
 if [[ -L "${scriptFileName}" ]] && [[ -x "$(command -v readlink)" ]]; then
@@ -17,8 +18,7 @@ usage: ${scriptFileName} options
 Creates a solution (C#) with Aspire in a directory, or takes over the one the directory already has, writes its settings
 to .env, builds it and runs it as a service. A new solution has three projects: AppHost (describes the parts of the
 application and how they belong together), Web (ASP.NET Core) and ServiceDefaults (telemetry and health checks). The
-.NET SDK has to be installed (cosyses DotNet ${aspireDotNetVersion}), for the mode development also the Aspire CLI
-(cosyses AspireCLI ${aspireVersion}).
+.NET SDK has to be installed (cosyses DotNet ${aspireDotNetVersion})$(if [[ "${aspireCli}" == "no" ]]; then echo "."; else echo ", for the mode development also the Aspire CLI"; echo "(cosyses AspireCLI ${aspireVersion})."; fi)
 
 The AppHost is made for development: there it starts the projects and the dashboard with their logs and telemetry. In
 production the web project is published and runs on its own.
@@ -112,7 +112,7 @@ if ! dotnet --list-sdks 2>/dev/null | grep -q "^${aspireDotNetVersion//./\\.}\."
   exit 1
 fi
 
-if [[ "${mode}" == "development" ]] && [[ ! -x "$(command -v aspire)" ]]; then
+if [[ "${mode}" == "development" ]] && [[ "${aspireCli}" != "no" ]] && [[ ! -x "$(command -v aspire)" ]]; then
   >&2 echo "The mode development needs the Aspire CLI, install it first (cosyses AspireCLI ${aspireVersion})"
   exit 1
 fi
@@ -127,14 +127,23 @@ createCommand+=" && dotnet new aspire-apphost --name AppHost --output project/Ap
 createCommand+=" && dotnet new aspire-servicedefaults --name ServiceDefaults --output project/ServiceDefaults ${framework}"
 createCommand+=" && dotnet new web --name Web --output project/Web ${framework} --no-https --no-restore"
 # Its random ports would replace those of this routine
-createCommand+=" && rm -r project/AppHost/Properties project/AppHost/aspire.config.json"
+createCommand+=" && rm -r project/AppHost/Properties"
+if [[ "${aspireCli}" != "no" ]]; then
+  createCommand+=" project/AppHost/aspire.config.json"
+fi
 createCommand+=" && cp $(printf '%q' "${cosysesPath}/DotNet/web/project/.gitignore") project/"
 createCommand+=" && cp -r $(printf '%q' "${cosysesPath}/Aspire/project")/. project/"
+if [[ "${aspireCli}" == "no" ]]; then
+  createCommand+=" && rm project/aspire.config.json project/AppHost/AppHost.cs"
+  createCommand+=" && cp -r $(printf '%q' "${cosysesPath}/Aspire/project-${aspireVersion}")/. project/"
+fi
 createCommand+=" && dotnet add project/Web/Web.csproj reference project/ServiceDefaults/ServiceDefaults.csproj"
 # dotnet watch only applies changes to projects the AppHost refers to
 createCommand+=" && dotnet add project/AppHost/AppHost.csproj reference project/Web/Web.csproj"
-# Aspire 17.0.2 asks for 18.1.0, which has a known vulnerability (CVE-2026-142212)
-createCommand+=" && dotnet add project/AppHost/AppHost.csproj package YamlDotNet --version '18.1.*'"
+if [[ "${aspireVersion}" == "17.0" ]]; then
+  # Aspire 17.0.2 asks for 18.1.0, which has a known vulnerability (CVE-2026-142212)
+  createCommand+=" && dotnet add project/AppHost/AppHost.csproj package YamlDotNet --version '18.1.*'"
+fi
 if [[ "${demo}" == "yes" ]]; then
   createCommand+=" && cp -r $(printf '%q' "${cosysesPath}/DotNet/web/demo")/. project/Web/"
   createCommand+=" && cp $(printf '%q' "${cosysesPath}/DotNet/web/demo-page/Page.cs") project/Web/"
@@ -174,9 +183,17 @@ else
   # The addresses of the AppHost are those of the dashboard
   serviceCommand+=" ASPIRE_CLI_TELEMETRY_OPTOUT=true DOTNET_ENVIRONMENT=Development ASPIRE_ALLOW_UNSECURED_TRANSPORT=true"
   serviceCommand+=" ASPNETCORE_URLS=http://localhost:${dashboardPort}"
-  serviceCommand+=" ASPIRE_DASHBOARD_OTLP_ENDPOINT_URL=http://localhost:$((dashboardPort + 1))"
-  serviceCommand+=" ASPIRE_RESOURCE_SERVICE_ENDPOINT_URL=http://localhost:$((dashboardPort + 2))"
-  serviceCommand+="; exec aspire run --apphost $(printf '%q' "${appHostFile}") --non-interactive --nologo"
+  variablePrefix="ASPIRE"
+  if [[ "${aspireCli}" == "no" ]]; then
+    variablePrefix="DOTNET"
+  fi
+  serviceCommand+=" ${variablePrefix}_DASHBOARD_OTLP_ENDPOINT_URL=http://localhost:$((dashboardPort + 1))"
+  serviceCommand+=" ${variablePrefix}_RESOURCE_SERVICE_ENDPOINT_URL=http://localhost:$((dashboardPort + 2))"
+  if [[ "${aspireCli}" == "no" ]]; then
+    serviceCommand+="; exec dotnet watch --non-interactive --project $(printf '%q' "${appHostFile}") run --no-launch-profile"
+  else
+    serviceCommand+="; exec aspire run --apphost $(printf '%q' "${appHostFile}") --non-interactive --nologo"
+  fi
 fi
 
 createService "${serviceCommand}" \
