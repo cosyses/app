@@ -1,5 +1,13 @@
 #!/bin/bash -e
 
+# Creates an application written in Rust that runs in the browser, and builds it with Trunk. Sourced by the version
+# specific install.sh of a framework (e.g. Yew/0.23/Ubuntu/install.sh), which sets before:
+#   trunkFramework  name of the framework and its directory, e.g. Yew
+#   trunkPackages   command that adds the crates of a new project, e.g. "cargo add yew@0.23 --features csr"
+#   trunkSuffix     files of an older framework in project-<suffix>/ and demo-<suffix>/, added to those of Yew, default: none
+#   trunkChange     expression for sed that changes src/main.rs of a new project, default: none
+#   frameworkName   default name of the service, e.g. yew
+
 scriptFileName="${BASH_SOURCE[0]}"
 if [[ -L "${scriptFileName}" ]] && [[ -x "$(command -v readlink)" ]]; then
   scriptFileName=$(readlink -f "${scriptFileName}")
@@ -11,8 +19,8 @@ cat >&2 << EOF
 
 usage: ${scriptFileName} options
 
-Creates a Yew project (Rust for the browser, built with Trunk) in a directory, or takes over the project with Trunk the
-directory already has. Downloads its crates, builds it and runs it as a service. Rust with the library for WebAssembly
+Creates a ${trunkFramework} project (Rust for the browser, built with Trunk) in a directory, or takes over the project with
+Trunk the directory already has. Downloads its crates, builds it and runs it as a service. Rust with the library for WebAssembly
 and Trunk have to be installed (cosyses Rust 1.100, cosyses RustWasm 1.100, cosyses Trunk 0.22), for the production mode
 also sirv, which serves the built files (cosyses Sirv 3.0, needs Node.js).
 
@@ -30,10 +38,10 @@ OPTIONS:
   --port         HTTP port, default: 8080
   --demo         Create a new project with a demo start page and a form, which keeps its entries in the browser
                  (yes/no), default: no
-  --serviceName  Name of the service, default: yew, "-" for no service
+  --serviceName  Name of the service, default: ${frameworkName}, "-" for no service
   --start        Start (or restart) the service now (yes/no), default: yes
 
-Example: ${scriptFileName} --appPath /var/www/yew --port 8080
+Example: ${scriptFileName} --appPath /var/www/${frameworkName} --port 8080
 EOF
 }
 
@@ -44,8 +52,8 @@ if [[ -z "${cosysesPath}" ]]; then
 fi
 
 # Set by the version specific install.sh which sources this script
-if [[ -z "${yewVersion}" ]]; then
-  >&2 echo "No version of Yew specified!"
+if [[ -z "${trunkFramework}" ]]; then
+  >&2 echo "No framework specified!"
   echo ""
   exit 1
 fi
@@ -65,7 +73,6 @@ serviceName=
 start=
 source "${cosysesPath}/prepare-parameters.sh"
 
-frameworkName="yew"
 frameworkPort="8080"
 source "${cosysesPath}/Cosyses/framework.sh"
 
@@ -82,14 +89,20 @@ if [[ "${mode}" == "production" ]]; then
 fi
 
 createCommand="cp -r $(printf '%q' "${cosysesPath}/Yew/project") project"
+if [[ -n "${trunkSuffix}" ]]; then
+  createCommand+=" && sed -i 's/Yew/${trunkFramework}/' project/index.html"
+  createCommand+=" && cp -r $(printf '%q' "${cosysesPath}/${trunkFramework}/project-${trunkSuffix}")/. project/"
+fi
 if [[ "${demo}" == "yes" ]]; then
   createCommand+=" && cp -r $(printf '%q' "${cosysesPath}/Yew/demo")/. project/"
+  if [[ -n "${trunkSuffix}" ]]; then
+    createCommand+=" && cp -r $(printf '%q' "${cosysesPath}/${trunkFramework}/demo-${trunkSuffix}")/. project/"
+  fi
 fi
-if [[ "${yewVersion}" == "0.21" ]]; then
-  # The former name of the macro
-  createCommand+=" && sed -i 's/^#\[component\]$/#[function_component]/' project/src/main.rs"
+if [[ -n "${trunkChange}" ]]; then
+  createCommand+=" && sed -i $(printf '%q' "${trunkChange}") project/src/main.rs"
 fi
-createCommand+=" && cd project && cargo init --quiet --name app --vcs none && cargo add --quiet yew@${yewVersion} --features csr"
+createCommand+=" && cd project && cargo init --quiet --name app --vcs none && ${trunkPackages}"
 if [[ "${demo}" == "yes" ]]; then
   createCommand+=" && cargo add --quiet serde@1.0.200 --features derive && cargo add --quiet serde_json@1 js-sys@0.3 wasm-bindgen@0.2"
   createCommand+=" && cargo add --quiet web-sys@0.3 --features HtmlInputElement,Storage,Window"
@@ -121,5 +134,5 @@ fi
 
 createService "${serviceCommand}" \
   --environmentFile "${envFile}" \
-  --description "${serviceName} (Yew)" \
-  --writtenBy "cosyses Yew"
+  --description "${serviceName} (${trunkFramework})" \
+  --writtenBy "cosyses ${trunkFramework}"
