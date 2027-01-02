@@ -134,7 +134,7 @@ if [[ ! -f "${appPath}/pom.xml" ]]; then
   if [[ "${demo}" == "yes" ]]; then
     createCommand+=" && cat $(printf '%q' "${cosysesPath}/JHipster/demo/note.jdl") >> app.jdl"
   fi
-  createCommand+=" && npx --yes 'generator-jhipster@~${jhipsterVersion}.0' jdl app.jdl --skip-fake-data --skip-install --skip-git --force"
+  createCommand+=" && ${jhipsterAsks:+CI=true }npx --yes 'generator-jhipster@~${jhipsterVersion}.0' jdl app.jdl --skip-fake-data --skip-install --skip-git --force"
   if [[ "${jhipsterFixesVueWatch}" == "yes" ]] && [[ "${clientFramework}" == "vue" ]]; then
     # Without the two dashes npm takes the option --watch itself, and the client is not built again after changes
     createCommand+=" && sed -i '/webapp:build:dev/s/\"npm run vite-build\"/\"npm run vite-build --\"/' package.json && grep -qF '\"npm run vite-build --\"' package.json"
