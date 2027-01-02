@@ -120,6 +120,11 @@ if [[ ! -f "${appPath}/pom.xml" ]]; then
     exit 1
   fi
 
+  # Older versions of the generator start Git, although the project gets no repository
+  if [[ "${jhipsterNeedsGit}" == "yes" ]] && [[ ! -x "$(command -v git)" ]]; then
+    install-package git
+  fi
+
   settings="s/clientFramework .*/clientFramework ${clientFramework}/"
   if [[ -n "${databaseHost}" ]]; then
     settings+="; s/devDatabaseType .*/devDatabaseType postgresql/"
@@ -130,6 +135,10 @@ if [[ ! -f "${appPath}/pom.xml" ]]; then
     createCommand+=" && cat $(printf '%q' "${cosysesPath}/JHipster/demo/note.jdl") >> app.jdl"
   fi
   createCommand+=" && npx --yes 'generator-jhipster@~${jhipsterVersion}.0' jdl app.jdl --skip-fake-data --skip-install --skip-git --force"
+  if [[ "${jhipsterFixesVueWatch}" == "yes" ]] && [[ "${clientFramework}" == "vue" ]]; then
+    # Without the two dashes npm takes the option --watch itself, and the client is not built again after changes
+    createCommand+=" && sed -i '/webapp:build:dev/s/\"npm run vite-build\"/\"npm run vite-build --\"/' package.json && grep -qF '\"npm run vite-build --\"' package.json"
+  fi
   createCommand+=" && printf '\n/config/application.properties\n/data/\n/.server/\n' >> .gitignore"
 fi
 
