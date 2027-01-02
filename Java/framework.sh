@@ -2,14 +2,47 @@
 
 # Functions for the routines of Java frameworks (e.g. Quarkus/install-base.sh), sourced after Cosyses/framework.sh
 
-# Fails if there is no Java of the version or newer, sets javaVersion to the one installed
+# Fails if there is no Java of the version or newer, sets javaVersion to the one installed. The version specific install.sh
+# of an older version that does not work with the newest Java sets javaNewestVersion
 requireJava()
 {
   javaVersion=$(java -XshowSettings:properties -version 2>&1 | grep -oP 'java\.specification\.version = \K[0-9]+' || true)
   if [[ -z "${javaVersion}" ]] || [[ "${javaVersion}" -lt "${1}" ]]; then
-    >&2 echo "Java ${1} or newer is needed, install it first (e.g. cosyses Java 25)"
+    >&2 echo "Java ${1} or newer is needed, install it first (e.g. cosyses Java $([[ -n "${javaNewestVersion}" ]] && echo "${1}" || echo 25))"
     return 1
   fi
+  if [[ -n "${javaNewestVersion}" ]] && [[ "${javaVersion}" -gt "${javaNewestVersion}" ]]; then
+    >&2 echo "This version does not work with Java ${javaVersion}, only up to Java ${javaNewestVersion}. Install an older one (cosyses Java ${1})"
+    return 1
+  fi
+}
+
+# Prints commands for createCommand, which download the archive of a generator for an older version and unpack it
+# downloadGenerator <url> <SHA-256>
+downloadGenerator()
+{
+  printf 'curl -sSfL -o generator.zip %q && echo %q | sha256sum --check --quiet && jar xf generator.zip' "${1}" "${2}  generator.zip"
+}
+
+# Prints commands for createCommand, which adapt the files of a new project to an older version of its framework. The
+# version specific install.sh sets:
+#   javaProjectChanges  list with a path in the project, a space and the expression for sed -E in each entry. Files that
+#                       a project does not have are left out
+#   jakartaVersion      10 for a server with this version of Jakarta EE
+projectChanges()
+{
+  local change changes=("${javaProjectChanges[@]}")
+  if [[ "${jakartaVersion}" == "10" ]]; then
+    changes+=(
+      "pom.xml s,^( *<version>)11\.0\.0</version>,\110.0.0</version>,"
+      "src/main/webapp/WEB-INF/web.xml s/web-app_6_1/web-app_6_0/; s/version=\"6\.1\"/version=\"6.0\"/"
+      "src/main/webapp/WEB-INF/beans.xml s/version=\"4\.1\"/version=\"4.0\"/"
+      "src/main/resources/META-INF/persistence.xml s/version=\"3\.2\"/version=\"3.0\"/"
+    )
+  fi
+  for change in "${changes[@]}"; do
+    printf ' && if [[ -f project/%s ]]; then sed -i -E %q project/%s; fi' "${change%% *}" "${change#* }" "${change%% *}"
+  done
 }
 
 # Escapes a value for a properties file. A framework that replaces ${...} in values needs its own escaping for that before
