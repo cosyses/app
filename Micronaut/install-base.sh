@@ -131,8 +131,15 @@ if [[ -z "${projectFile}" ]]; then
   gradleChanges+=';/^tasks\.withType<io\.micronaut\.gradle\.testresources\./,/^\}/d'
   gradleChanges+=';s,^( *)runtimeOnly\("org\.postgresql:postgresql"\),&\n\1runtimeOnly("com.h2database:h2"),'
 
-  # jar unpacks the archive, but not the right to execute the wrapper
-  createCommand="curl -sSf -o project.zip $(printf '%q' "${starterUrl}") && jar xf project.zip && mv app project"
+  if [[ -n "${micronautGeneratorVersion}" ]]; then
+    createCommand="$(downloadGenerator "https://github.com/micronaut-projects/micronaut-starter/releases/download/v${micronautGeneratorVersion}/micronaut-cli-${micronautGeneratorVersion}.zip" "${micronautGeneratorChecksum}")"
+    createCommand+=" && java -cp 'micronaut-cli-${micronautGeneratorVersion}/lib/*' io.micronaut.starter.cli.MicronautStarter create-app app.app"
+    createCommand+=" --lang ${language} --build ${buildTool,,} --test junit --jdk ${micronautJavaVersion}"
+    createCommand+=" --features views-thymeleaf,${dataFeature},postgres,validation && mv app project"
+  else
+    # jar unpacks the archive, but not the right to execute the wrapper
+    createCommand="curl -sSf -o project.zip $(printf '%q' "${starterUrl}") && jar xf project.zip && mv app project"
+  fi
   if [[ "${buildTool}" == "MAVEN" ]]; then
     createCommand+=" && chmod +x project/mvnw"
     createCommand+=" && sed -i -E $(printf '%q' "${pomChanges}") project/pom.xml"
@@ -150,6 +157,7 @@ if [[ -z "${projectFile}" ]]; then
   elif [[ "${demo}" == "yes" ]]; then
     createCommand+=" && cp -r $(printf '%q' "${cosysesPath}/Micronaut/demo")/. project/"
   fi
+  createCommand+="$(projectChanges)"
 fi
 
 cosyses \
