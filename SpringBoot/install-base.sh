@@ -85,11 +85,17 @@ if [[ ! -f "${appPath}/pom.xml" ]]; then
     exit 1
   fi
 
-  starterUrl="https://start.spring.io/starter.tgz?type=maven-project&language=java&bootVersion=${bootVersion}&javaVersion=${javaVersion}"
+  starterUrl="https://start.spring.io/starter.tgz?type=maven-project&language=java&javaVersion=${javaVersion}"
+  if [[ -z "${springBootProjectSuffix}" ]]; then
+    starterUrl+="&bootVersion=${bootVersion}"
+  fi
   starterUrl+="&groupId=app&artifactId=app&name=app&packageName=app&dependencies=web,thymeleaf,validation,data-jpa,postgresql,h2,devtools"
   createCommand="set -o pipefail; mkdir project"
   createCommand+=" && curl -sSf $(printf '%q' "${starterUrl}") | tar -xz --warning=no-timestamp --warning=no-unknown-keyword -C project"
   createCommand+=" && cp -r $(printf '%q' "${cosysesPath}/SpringBoot/project")/. project/"
+  if [[ -n "${springBootProjectSuffix}" ]]; then
+    createCommand+=" && sed -E $(printf '%q' "/<artifactId>spring-boot-starter-parent</{n;s,>[^<]+<,>${bootVersion}<,}") $(printf '%q' "${cosysesPath}/SpringBoot/project-${springBootProjectSuffix}/pom.xml") > project/pom.xml"
+  fi
   createCommand+=" && printf '\n/config/application.properties\n/data/\n' >> project/.gitignore"
   if [[ "${demo}" == "yes" ]]; then
     createCommand+=" && cp -r $(printf '%q' "${cosysesPath}/SpringBoot/demo")/. project/"
