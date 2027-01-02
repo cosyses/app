@@ -92,15 +92,25 @@ requireNode "${adonisNodeVersion}"
 install-package make
 install-package python3
 
-# AdonisJS 6 has its own generator and project files
-if [[ "${adonisVersion%%.*}" -ge 7 ]]; then
+# AdonisJS 5 is written as CommonJS modules. Its generator asks for the newest versions of packages that do not work with
+# it anymore, so the project is an own one. AdonisJS 6 has its own generator and project files
+adonisMajor="${adonisVersion%%.*}"
+if [[ "${adonisMajor}" -ge 7 ]]; then
   createCommand="npx --yes create-adonisjs@3 project --kit=hypermedia --pkg=npm --skip-migrations < /dev/null"
   prepareScript="prepare-project.sh"
+elif [[ "${adonisMajor}" -le 5 ]]; then
+  createCommand="cp -r $(printf '%q' "${cosysesPath}/AdonisJS/project-5") project && cp project/.env.example project/.env"
+  if [[ "${demo}" == "yes" ]]; then
+    createCommand+=" && rm project/resources/views/welcome.edge project/tests/functional/hello_world.spec.ts"
+    createCommand+=" && cp -r $(printf '%q' "${cosysesPath}/AdonisJS/demo-5")/. project/"
+  fi
 else
   createCommand="npx --yes create-adonisjs@2 project --kit=web --db=sqlite --auth-guard=session --pkg=npm < /dev/null"
   prepareScript="prepare-project-6.sh"
 fi
-createCommand+=" && bash $(printf '%q' "${cosysesPath}/AdonisJS/${prepareScript}") project ${demo}"
+if [[ "${adonisMajor}" -gt 5 ]]; then
+  createCommand+=" && bash $(printf '%q' "${cosysesPath}/AdonisJS/${prepareScript}") project ${demo}"
+fi
 createCommand+=" && cd project && npm pkg set name=${frameworkName} 'dependencies[@adonisjs/core]=~${adonisVersion}.0' 'dependencies.pg=^8.23.0'"
 
 cosyses \
@@ -139,14 +149,28 @@ if [[ "${mode}" == "production" ]]; then
     runInApp cp -an build/tmp/. tmp/
   fi
   echo "Building project"
-  runWithEnv "node ace build"
+  if [[ "${adonisMajor}" -gt 5 ]]; then
+    runWithEnv "node ace build"
+  else
+    runWithEnv "node ace build --production"
+  fi
   runInApp ln -sfn ../tmp build/tmp
   # Finds the packages in the directory above
-  aceCommand="cd build && node ace.js"
-  serviceCommand="cd build; exec node bin/server.js"
+  if [[ "${adonisMajor}" -gt 5 ]]; then
+    aceCommand="cd build && node ace.js"
+    serviceCommand="cd build; exec node bin/server.js"
+  else
+    # The settings are in the environment, there is no .env in build
+    aceCommand="cd build && ENV_SILENT=true node ace"
+    serviceCommand="cd build; export ENV_SILENT=true; exec node server.js"
+  fi
 else
   aceCommand="node ace"
-  serviceCommand="exec node ace serve --hmr --no-clear"
+  if [[ "${adonisMajor}" -gt 5 ]]; then
+    serviceCommand="exec node ace serve --hmr --no-clear"
+  else
+    serviceCommand="exec node ace serve --watch"
+  fi
 fi
 
 if grep -q '"@adonisjs/lucid"' "${appPath}/package.json" && [[ -d "${appPath}/database/migrations" ]]; then
