@@ -66,7 +66,13 @@ checkAndroidOptions "Compose App"
 
 requireJava 17
 if [[ "${target}" != "-" ]]; then
-  requireAndroid "platforms;android-37.2" "build-tools;36.0.0"
+  if [[ -n "${composeProjectSuffix}" ]]; then
+    # The Gradle of an older version does not work with the newest Java
+    requireAndroidJava 17
+  else
+    composeAndroidPackages=( "platforms;android-37.2" "build-tools;36.0.0" )
+  fi
+  requireAndroid "${composeAndroidPackages[@]}"
 fi
 
 projectFile="settings.gradle.kts"
@@ -82,9 +88,19 @@ fi
 # The wrapper is created in an empty project, which needs no downloads
 createCommand="export GRADLE_USER_HOME=$(printf '%q' "${gradleHome}"); mkdir project && cd project"
 createCommand+=" && touch settings.gradle.kts && gradle --no-daemon --quiet wrapper"
+if [[ -n "${composeGradleVersion}" ]]; then
+  createCommand+=" --gradle-version ${composeGradleVersion}"
+fi
 createCommand+=" && cp -r $(printf '%q' "${cosysesPath}/JetpackCompose/project")/. ."
 if [[ "${demo}" == "yes" ]]; then
   createCommand+=" && cp -r $(printf '%q' "${cosysesPath}/JetpackCompose/demo")/. ."
+  if [[ -n "${composeDemoChanges}" ]]; then
+    createCommand+=" && sed -i -E $(printf '%q' "${composeDemoChanges}") app/src/main/kotlin/NotesScreen.kt"
+  fi
+fi
+# The build files with the libraries of an older version
+if [[ -n "${composeProjectSuffix}" ]]; then
+  createCommand+=" && cp -r $(printf '%q' "${cosysesPath}/JetpackCompose/project-${composeProjectSuffix}")/. ."
 fi
 createCommand+=" && grep -rlE 'com[.]example[.]app|Compose App' --include='*.kt' --include='*.kts' --include='*.xml' ."
 createCommand+=" | xargs sed -i 's/com[.]example[.]app/${identifier}/g; s/Compose App/${name}/g'"
