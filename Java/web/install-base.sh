@@ -9,6 +9,10 @@
 #   frameworkName          default name of the service and the database
 #   frameworkTitle         name of the framework in texts, default: javaFramework
 #   frameworkPort          default HTTP port, default: 8080
+#   javaFrameworkRelease   exact version of the framework in new projects, default: the one in build.gradle.kts
+#   javaProjectSuffix      an older version whose projects need other files: these are in project-<suffix> and
+#                          demo-<suffix> and replace those of the same name
+#   javaProjectChanges     smaller changes for an older version, see projectChanges in Java/framework.sh
 # New projects consist of Java/web/project and <Framework>/project, the demo adds Java/web/demo (Java only, unless
 # sharedDemo is "no") and <Framework>/demo. The versions of the libraries are in the build.gradle.kts of both
 
@@ -108,16 +112,26 @@ if [[ ! -f "${appPath}/${projectFile}" ]]; then
   createCommand="export GRADLE_USER_HOME=$(printf '%q' "${gradleHome}"); mkdir project"
   createCommand+=" && (cd project && touch settings.gradle.kts && gradle --no-daemon --quiet wrapper)"
   templates=("Java/web/project" "${javaFramework}/project")
+  if [[ -n "${javaProjectSuffix}" ]]; then
+    templates+=("${javaFramework}/project-${javaProjectSuffix}")
+  fi
   if [[ "${demo}" == "yes" ]]; then
     # The demo replaces the start page of a new project
     if [[ "${sharedDemo:-yes}" == "yes" ]]; then
       templates+=("Java/web/demo")
     fi
     templates+=("${javaFramework}/demo")
+    if [[ -n "${javaProjectSuffix}" ]]; then
+      templates+=("${javaFramework}/demo-${javaProjectSuffix}")
+    fi
   fi
   for template in "${templates[@]}"; do
     createCommand+=" && cp -r $(printf '%q' "${cosysesPath}/${template}")/. project/"
   done
+  if [[ -n "${javaFrameworkRelease}" ]]; then
+    createCommand+=" && sed -i -E 's/^(val [A-Za-z]+Version = ).*/\1\"${javaFrameworkRelease}\"/' project/build.gradle.kts"
+  fi
+  createCommand+="$(projectChanges)"
 fi
 
 cosyses \
