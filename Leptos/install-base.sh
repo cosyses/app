@@ -50,8 +50,8 @@ if [[ -z "${cosysesPath}" ]]; then
 fi
 
 # Set by the version specific install.sh which sources this script
-if [[ -z "${leptosVersion}" ]]; then
-  >&2 echo "No version of Leptos specified!"
+if [[ -z "${leptosVersion}" ]] || [[ -z "${leptosAxumVersion}" ]]; then
+  >&2 echo "No version of Leptos and the Axum it is made for specified!"
   echo ""
   exit 1
 fi
@@ -91,7 +91,7 @@ if [[ "${demo}" == "yes" ]]; then
   createCommand+=" && cp $(printf '%q' "${cosysesPath}/Rust/web/demo/src/notes.rs") project/src/"
   createCommand+=" && cp -r $(printf '%q' "${cosysesPath}/Leptos/demo")/. project/"
 fi
-createCommand+=" && cd project && sed -i 's/LEPTOS_VERSION/${leptosVersion}/' Cargo.toml && cargo generate-lockfile"
+createCommand+=" && cd project && sed -i -e 's/LEPTOS_VERSION/${leptosVersion}/' -e 's/AXUM_VERSION/${leptosAxumVersion}/' Cargo.toml && cargo generate-lockfile"
 
 cosyses \
   --applicationName Cosyses \
