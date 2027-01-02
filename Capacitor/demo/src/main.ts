@@ -38,8 +38,8 @@ for (const define of [
   define()
 }
 
-const element = <T extends HTMLElement>(id: string) =>
-  document.getElementById(id) as T
+const element = <T extends Element = HTMLElement>(id: string) =>
+  document.querySelector<T>(`#${id}`)!
 
 function showNotes(notes: Note[]) {
   const items = notes.map((note) => {

@@ -47,6 +47,17 @@ requireAndroid()
   done
 }
 
+# Sets androidJavaHome to the installed Java of exactly this version, also if java itself is a newer one. For projects that
+# do not work with a newer version
+requireAndroidJava()
+{
+  androidJavaHome=$(find /usr/lib/jvm -mindepth 1 -maxdepth 1 -type d -name "java-${1}-openjdk*" 2>/dev/null | head -n 1)
+  if [[ ! -x "${androidJavaHome:-none}/bin/javac" ]]; then
+    >&2 echo "The project needs Java ${1}, install it first (cosyses Java ${1})"
+    return 1
+  fi
+}
+
 # Builds the target with the Gradle wrapper in the directory of the project (e.g. android, or . for the project itself),
 # further arguments are passed on to Gradle. Optionally set before: androidApkVariant, the variant built as .apk (default:
 # debug), and androidJavaHome, the directory of the Java version to use

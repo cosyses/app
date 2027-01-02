@@ -4,6 +4,10 @@
 #   capacitorVersion             e.g. 9.2
 #   capacitorPreferencesVersion  version of @capacitor/preferences in the demo application, e.g. 9.0
 #   ionicVersion                 version of @ionic/core in the demo application, e.g. 9.1
+# and for an older version, which does not work with the newest tools:
+#   capacitorTypeScriptVersion   version of TypeScript, default: the one of the template
+#   capacitorAndroidJavaVersion  Java version its projects for Android are built with
+#   capacitorAndroidPackages     list with the packages of the Android SDK they need
 
 scriptFileName="${BASH_SOURCE[0]}"
 if [[ -L "${scriptFileName}" ]] && [[ -x "$(command -v readlink)" ]]; then
@@ -19,7 +23,7 @@ usage: ${scriptFileName} options
 Creates a project with Capacitor (TypeScript and Vite) in a directory, or takes over the Capacitor project the directory
 already has (also those with Ionic and another framework). Installs its packages, builds the web application, adds the
 project for Android if it is missing and builds the application. Node.js, Java and the Android SDK have to be installed
-(cosyses Node.js 26.13, cosyses Java 25 and cosyses AndroidSDK 22.0, which needs the acceptance of Google's license).
+(cosyses Node.js 26.13, cosyses Java ${capacitorAndroidJavaVersion:-25} and cosyses AndroidSDK 22.0, which needs the acceptance of Google's license).
 
 It is a mobile application, so no service is created. Applications for iOS have to be built on macOS.
 
@@ -75,13 +79,22 @@ checkAndroidOptions "Capacitor App"
 # Vite 8 needs Node.js 22.12
 requireNode 22.12
 if [[ "${target}" != "-" ]]; then
-  # The library for Android is compiled for Java 21
-  requireJava 21
-  requireAndroid "platforms;android-37.0" "build-tools;36.0.0"
+  if [[ -n "${capacitorAndroidJavaVersion}" ]]; then
+    # An older version, whose Gradle does not work with the newest Java
+    requireAndroidJava "${capacitorAndroidJavaVersion}"
+  else
+    # The library for Android is compiled for Java 21
+    requireJava 21
+    capacitorAndroidPackages=( "platforms;android-37.0" "build-tools;36.0.0" )
+  fi
+  requireAndroid "${capacitorAndroidPackages[@]}"
 fi
 
 createCommand="npx --yes create-vite@9 project --template vanilla-ts --no-interactive && cd project"
 createCommand+=" && npm pkg set name=app 'dependencies.@capacitor/core=~${capacitorVersion}.0' 'dependencies.@capacitor/android=~${capacitorVersion}.0' 'devDependencies.@capacitor/cli=~${capacitorVersion}.0'"
+if [[ -n "${capacitorTypeScriptVersion}" ]]; then
+  createCommand+=" && npm pkg set 'devDependencies.typescript=~${capacitorTypeScriptVersion}.0'"
+fi
 if [[ "${demo}" == "yes" ]]; then
   createCommand+=" && npm pkg set 'dependencies.@capacitor/preferences=~${capacitorPreferencesVersion}.0' 'dependencies.@ionic/core=~${ionicVersion}.0'"
   createCommand+=" && rm -r src public && cp -r $(printf '%q' "${cosysesPath}/Capacitor/demo")/. ."
@@ -97,6 +110,8 @@ cosyses \
   --projectFile package.json \
   --createCommand "${createCommand}" \
   --user "${user}"
+
+warnAboutOutdated
 
 echo "Building web application"
 runInApp npm run build
