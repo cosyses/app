@@ -126,21 +126,38 @@ projectPath=$(printf '%q' "${cosysesPath}/Phoenix/project")
 demoPath=$(printf '%q' "${cosysesPath}/Phoenix/demo")
 createCommand="mix local.hex --force --if-missing"
 createCommand+=" && mix archive.install hex phx_new '~> ${phoenixVersion}.0' --force"
-createCommand+=" && mix phx.new project --app app --module App --database ${databaseType} --no-install --no-version-check"
+createCommand+=" && mix phx.new project --app app --module App --database ${databaseType} --no-install"
+if [[ "${phoenixVersion}" != "1.7" ]]; then
+  createCommand+=" --no-version-check"
+fi
 if [[ "${demo}" == "yes" ]]; then
   createCommand+=" --no-tailwind"
 fi
 createCommand+=" && rm -rf project/.git"
+if [[ "${phoenixVersion}" == "1.7" ]] && [[ "${demo}" != "yes" ]]; then
+  # Version 0.2 of the package can not download Tailwind CSS anymore: it refuses the longer certificate chain of GitHub
+  createCommand+=" && sed -i 's/{:tailwind, \"~> 0.2.0\"/{:tailwind, \"~> 0.5.3\"/' project/mix.exs && grep -qF '{:tailwind, \"~> 0.5.3\"' project/mix.exs"
+fi
 if [[ -n "${phoenixSetup}" ]]; then
   createCommand+=" && (cd project && $("${phoenixSetup}" "${databaseType}"))"
 fi
 createCommand+=" && cat ${projectPath}/prod.exs >> project/config/prod.exs"
 createCommand+=" && cat ${projectPath}/runtime.exs >> project/config/runtime.exs"
+if [[ "${phoenixVersion}" == "1.7" ]]; then
+  createCommand+=" && cat ${projectPath}-1.7/prod.exs >> project/config/prod.exs"
+  createCommand+=" && cat ${projectPath}-1.7/runtime.exs >> project/config/runtime.exs"
+fi
 if [[ "${databaseType}" == "postgres" ]]; then
   createCommand+=" && cat ${projectPath}/runtime-postgres.exs >> project/config/runtime.exs"
 fi
 if [[ "${demo}" == "yes" ]]; then
   createCommand+=" && cp -r ${demoPath}/common/. project/"
+  if [[ "${phoenixVersion}" == "1.7" ]]; then
+    createCommand+=" && cp -r ${demoPath}-1.7/. project/"
+    createCommand+=" && sed -i 's,/assets/js/app.js,/assets/app.js,' project/lib/app_web/components/layouts/root.html.heex"
+    # The formatter of this version wants a line for each of them
+    createCommand+=" && sed -i -E 's,^( *)(<dt.*</dt>)(<dd.*)\$,\1\2\n\1\3,' project/lib/app_web/components/notes_components.ex"
+  fi
   if [[ "${live}" == "yes" ]]; then
     createCommand+=" && rm -r project/lib/app_web/controllers/page_controller.ex project/lib/app_web/controllers/page_html.ex project/lib/app_web/controllers/page_html"
     createCommand+=" && cp -r ${demoPath}/live/. project/"
