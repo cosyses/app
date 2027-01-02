@@ -93,6 +93,7 @@ if [[ ! -f "${appPath}/pom.xml" ]]; then
     createCommand+=" && rm project/src/main/webapp/index.html"
     createCommand+=" && cp -r $(printf '%q' "${cosysesPath}/OpenLiberty/demo")/. project/"
   fi
+  createCommand+="$(projectChanges)"
   # Java takes the home from /etc/passwd, which www-data can not write to
   createCommand+=" && (cd project && MAVEN_OPTS=$(printf '%q' "-Duser.home=${userHome}") mvn --batch-mode --quiet"
   createCommand+=" org.apache.maven.plugins:maven-wrapper-plugin:3.3.4:wrapper -Dtype=only-script)"
