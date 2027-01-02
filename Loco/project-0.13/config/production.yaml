@@ -1,0 +1,60 @@
+# Settings of the production environment. Loco 0.13 creates this file without content, these are the settings of newer
+# versions. Secrets and addresses have no default, so the application does not start without them: DATABASE_URL,
+# JWT_SECRET, HOST, MAILER_HOST, MAILER_USER and MAILER_PASSWORD
+
+logger:
+  enable: true
+  # Costs performance and writes the paths of the source code to the log
+  pretty_backtrace: false
+  # trace, debug, info, warn or error
+  level: {{ get_env(name="LOG_LEVEL", default="info") }}
+  # compact, pretty or json
+  format: json
+
+server:
+  port: {{ get_env(name="PORT", default="5150") }}
+  binding: {{ get_env(name="BINDING", default="0.0.0.0") }}
+  # Address of the application in mails
+  host: {{ get_env(name="HOST") }}
+  middlewares:
+    static:
+      enable: true
+      must_exist: true
+      precompressed: false
+      folder:
+        uri: "/static"
+        path: "assets/static"
+      fallback: "assets/static/404.html"
+
+workers:
+  # BackgroundQueue, ForegroundBlocking or BackgroundAsync
+  mode: BackgroundAsync
+
+mailer:
+  smtp:
+    enable: true
+    host: {{ get_env(name="MAILER_HOST") }}
+    port: {{ get_env(name="MAILER_PORT", default="587") }}
+    secure: true
+    auth:
+      user: {{ get_env(name="MAILER_USER") }}
+      password: {{ get_env(name="MAILER_PASSWORD") }}
+
+database:
+  uri: {{ get_env(name="DATABASE_URL") }}
+  enable_logging: {{ get_env(name="DB_LOGGING", default="false") }}
+  connect_timeout: {{ get_env(name="DB_CONNECT_TIMEOUT", default="500") }}
+  idle_timeout: {{ get_env(name="DB_IDLE_TIMEOUT", default="500") }}
+  min_connections: {{ get_env(name="DB_MIN_CONNECTIONS", default="1") }}
+  max_connections: {{ get_env(name="DB_MAX_CONNECTIONS", default="10") }}
+  # Turn it off if the application runs more than once, so that only one of them changes the tables
+  auto_migrate: {{ get_env(name="DB_AUTO_MIGRATE", default="true") }}
+  # Both delete data
+  dangerously_truncate: false
+  dangerously_recreate: false
+
+auth:
+  jwt:
+    secret: {{ get_env(name="JWT_SECRET") }}
+    # Seconds, 7 days
+    expiration: 604800

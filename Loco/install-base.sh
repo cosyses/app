@@ -92,8 +92,22 @@ fi
 createCommand="cargo install --quiet --locked --root generator --target-dir generator/target 'loco@~${locoVersion}.0'"
 createCommand+=" && generator/bin/loco new --name app --path . --db ${databaseType} --bg async --assets serverside --allow-in-git-repo < /dev/null"
 createCommand+=" && mv app project"
+if [[ -n "${locoProjectSuffix}" ]]; then
+  createCommand+=" && cp -r $(printf '%q' "${cosysesPath}/Loco/project-${locoProjectSuffix}")/. project/"
+  # Its settings for development have a fixed port and only listen on localhost. Those for production are not in Git,
+  # although they contain no secrets
+  createCommand+=" && sed -i -E -e 's/^  port: 5150\$/  port: {{ get_env(name=\"PORT\", default=\"5150\") }}\n  binding: {{ get_env(name=\"BINDING\", default=\"localhost\") }}/'"
+  createCommand+=" -e 's|^  host: http://localhost\$|  host: {{ get_env(name=\"HOST\", default=\"http://localhost\") }}|' project/config/development.yaml"
+  createCommand+=" && sed -i '/^\*\*\/config\/production\.yaml\$/d' project/.gitignore"
+fi
 if [[ "${demo}" == "yes" ]]; then
   createCommand+=" && cp -r $(printf '%q' "${cosysesPath}/Loco/demo")/. project/"
+  if [[ -n "${locoProjectSuffix}" ]]; then
+    createCommand+=" && cp -r $(printf '%q' "${cosysesPath}/Loco/demo-${locoProjectSuffix}")/. project/"
+    # The route, and the table that tests empty before they start
+    createCommand+=" && sed -i -e 's/^\( *\)\.add_route(controllers::auth::routes())/\1.add_route(controllers::page::routes())\n&/'"
+    createCommand+=" -e 's/^\( *\)truncate_table(db, users::Entity).await?;/&\n\1truncate_table(db, crate::models::_entities::notes::Entity).await?;/' project/src/app.rs"
+  fi
 fi
 createCommand+=" && printf '/.env\n' >> project/.gitignore && cd project && cargo generate-lockfile"
 
