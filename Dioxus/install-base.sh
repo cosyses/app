@@ -14,7 +14,7 @@ usage: ${scriptFileName} options
 Creates a Dioxus project for the web (Rust, rendered on a server and continued in the browser) in a directory, or takes
 over the project with a server part (fullstack) the directory already has. Downloads its crates, writes its settings to
 .env, builds it and runs it as a service. Rust with the library for WebAssembly and the Dioxus CLI have to be installed
-(cosyses Rust 1.100, cosyses RustWasm 1.100, cosyses DioxusCLI 0.7).
+(cosyses Rust 1.100, cosyses RustWasm 1.100, cosyses DioxusCLI ${dioxusVersion}).
 
 The variables in .env are exported to the application (the file is read by bash): IP, PORT and with a database host
 DATABASE_URL (postgresql://user:password@host:port/name).
@@ -79,7 +79,11 @@ if [[ ! -x "$(command -v cargo)" ]] || [[ ! -d "$(rustc --print target-libdir --
   exit 1
 fi
 if [[ ! -x "$(command -v dx)" ]]; then
-  >&2 echo "The Dioxus CLI is needed, install it first (cosyses DioxusCLI 0.7)"
+  >&2 echo "The Dioxus CLI is needed, install it first (cosyses DioxusCLI ${dioxusVersion})"
+  exit 1
+fi
+if [[ "$(dx --version)" != "dioxus ${dioxusVersion}."* ]]; then
+  >&2 echo "Dioxus ${dioxusVersion} needs a Dioxus CLI of the same version, install it first (cosyses DioxusCLI ${dioxusVersion})"
   exit 1
 fi
 
@@ -89,6 +93,9 @@ if [[ "${demo}" == "yes" ]]; then
   createCommand+=" && cp $(printf '%q' "${cosysesPath}/Rust/web/demo/rustfmt.toml") project/"
   createCommand+=" && cp $(printf '%q' "${cosysesPath}/Rust/web/demo/src/notes.rs") project/src/"
   createCommand+=" && cp -r $(printf '%q' "${cosysesPath}/Dioxus/demo")/. project/"
+  if [[ -n "${dioxusDemoSuffix}" ]]; then
+    createCommand+=" && cp -r $(printf '%q' "${cosysesPath}/Dioxus/demo-${dioxusDemoSuffix}")/. project/"
+  fi
 fi
 createCommand+=" && cd project && sed -i 's/DIOXUS_VERSION/${dioxusVersion}/' Cargo.toml && cargo generate-lockfile"
 
@@ -109,6 +116,11 @@ fi
 
 waitForDatabase
 
+webOption="--web"
+if [[ "${dioxusVersion}" == "0.6" ]]; then
+  webOption="--platform web"
+fi
+
 echo "Building project"
 if [[ "${mode}" == "production" ]]; then
   programName=$(runInApp cargo metadata --no-deps --format-version 1 | jq -r '[.packages[].targets[] | select(.kind | index("bin")) | .name] | first')
@@ -118,12 +130,14 @@ if [[ "${mode}" == "production" ]]; then
     runInApp cp -p "${serverFile}" "${serverFile}.new"
     runInApp mv "${serverFile}.new" "${serverFile}"
   fi
-  runInApp dx build --web --release
+  # shellcheck disable=SC2086
+  runInApp dx build ${webOption} --release
   serviceCommand="exec $(printf '%q' "${serverFile}")"
 else
   # The first build can take minutes, which the start of the service would not wait for
-  runInApp dx build --web
-  serviceCommand="exec dx serve --web --addr 0.0.0.0 --port ${port} --interactive false --open false"
+  # shellcheck disable=SC2086
+  runInApp dx build ${webOption}
+  serviceCommand="exec dx serve ${webOption} --addr 0.0.0.0 --port ${port} --interactive false --open false"
 fi
 
 createService "${serviceCommand}" \

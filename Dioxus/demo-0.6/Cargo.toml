@@ -1,0 +1,22 @@
+[package]
+name = "app"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+dioxus = { version = "DIOXUS_VERSION", features = ["fullstack"] }
+serde = { version = "1", features = ["derive"] }
+# Only on the server
+axum = { version = "0.7", optional = true }
+chrono = { version = "0.4.40", default-features = false, features = ["clock"], optional = true }
+sqlx = { version = "0.9", default-features = false, features = ["runtime-tokio", "postgres", "chrono"], optional = true }
+tokio = { version = "1", features = ["macros", "net", "rt-multi-thread", "sync"], optional = true }
+
+[dev-dependencies]
+tower = { version = "0.5", features = ["util"] }
+
+# dx builds the program twice, for the browser with web and for the server with server
+[features]
+default = []
+web = ["dioxus/web"]
+server = ["dioxus/server", "dep:axum", "dep:chrono", "dep:sqlx", "dep:tokio"]
